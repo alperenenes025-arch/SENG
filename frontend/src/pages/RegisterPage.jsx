@@ -18,7 +18,7 @@ const RegisterPage = () => {
         setError('');
         const result = await register(name, email, password);
         if (result.success) {
-            navigate('/dashboard');
+            navigate('/select-interests');
         } else {
             setError(result.message);
         }

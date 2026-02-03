@@ -1,6 +1,6 @@
 # 🚀 AI English Learning Platform
 
-An advanced, full-stack web application designed to revolutionize English language learning. By leveraging Artificial Intelligence (Google Gemini), this platform generates personalized reading materials, stories, exercises, and daily challenges tailored to the user's interests and proficiency level (A1-C2).
+An advanced, full-stack web application designed to revolutionize English language learning. By leveraging Artificial Intelligence (Groq API with Llama 3.3 70B), this platform generates personalized reading materials, stories, exercises, and daily challenges tailored to the user's interests and proficiency level (A1-C2).
 
 ## 🌟 Key Features
 
@@ -32,7 +32,7 @@ An advanced, full-stack web application designed to revolutionize English langua
 - **Database**: MongoDB (with Mongoose)
 - **Auth**: JWT + Password Reset
 - **Email**: Nodemailer
-- **AI Integration**: Google Gemini 2.0 Flash
+- **AI Integration**: Groq API (Llama 3.3 70B Versatile)
 
 ### Frontend (Client)
 - **Framework**: React 18 (Vite)
@@ -46,7 +46,7 @@ An advanced, full-stack web application designed to revolutionize English langua
 ### Prerequisites
 - Node.js (v18+)
 - MongoDB (local or Atlas)
-- Google Gemini API Key
+- Groq API Key (free at https://console.groq.com)
 
 ### Quick Start (Windows)
 Simply double-click `start.bat` - it will install all dependencies and start both servers automatically.
@@ -71,7 +71,7 @@ NODE_ENV=development
 PORT=5001
 MONGO_URI=mongodb://localhost:27017/ai-content-generator
 JWT_SECRET=your_super_secret_jwt_key
-GEMINI_API_KEY=your_gemini_api_key_here
+GROQ_API_KEY=your_groq_api_key_here
 EMAIL_HOST=smtp.gmail.com
 EMAIL_PORT=587
 EMAIL_USER=your_email@gmail.com

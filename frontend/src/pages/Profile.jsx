@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import axios from 'axios';
-import { Save, Upload, User } from 'lucide-react';
+import { Save, Upload, User, Check } from 'lucide-react';
 
 const Profile = () => {
     const { user, refreshUser } = useAuth();
@@ -11,9 +11,47 @@ const Profile = () => {
     const [formData, setFormData] = useState({
         name: user.name,
         email: user.email,
-        interests: user.interests ? user.interests.join(', ') : '',
         languageLevel: user.languageLevel
     });
+    const [selectedInterests, setSelectedInterests] = useState(user.interests || []);
+
+    // Available interests with emojis
+    const allInterests = [
+        { id: 'technology', label: 'Technology', emoji: '💻' },
+        { id: 'sports', label: 'Sports', emoji: '⚽' },
+        { id: 'music', label: 'Music', emoji: '🎵' },
+        { id: 'movies', label: 'Movies & TV', emoji: '🎬' },
+        { id: 'travel', label: 'Travel', emoji: '✈️' },
+        { id: 'food', label: 'Food & Cooking', emoji: '🍕' },
+        { id: 'science', label: 'Science', emoji: '🔬' },
+        { id: 'art', label: 'Art & Design', emoji: '🎨' },
+        { id: 'books', label: 'Books & Reading', emoji: '📚' },
+        { id: 'gaming', label: 'Gaming', emoji: '🎮' },
+        { id: 'nature', label: 'Nature & Animals', emoji: '🌿' },
+        { id: 'health', label: 'Health & Fitness', emoji: '💪' },
+        { id: 'business', label: 'Business', emoji: '💼' },
+        { id: 'history', label: 'History', emoji: '🏛️' },
+        { id: 'fashion', label: 'Fashion', emoji: '👗' },
+        { id: 'photography', label: 'Photography', emoji: '📷' },
+        { id: 'space', label: 'Space & Astronomy', emoji: '🚀' },
+        { id: 'psychology', label: 'Psychology', emoji: '🧠' },
+        { id: 'languages', label: 'Languages', emoji: '🌍' },
+        { id: 'cars', label: 'Cars & Vehicles', emoji: '🚗' },
+        { id: 'politics', label: 'Politics & News', emoji: '📰' },
+        { id: 'environment', label: 'Environment', emoji: '🌱' },
+        { id: 'education', label: 'Education', emoji: '🎓' },
+        { id: 'comedy', label: 'Comedy & Humor', emoji: '😂' },
+    ];
+
+    const toggleInterest = (interestId) => {
+        setSelectedInterests(prev => {
+            if (prev.includes(interestId)) {
+                return prev.filter(i => i !== interestId);
+            } else {
+                return [...prev, interestId];
+            }
+        });
+    };
     const [avatar, setAvatar] = useState({
         type: user.avatar?.type || 'emoji',
         value: user.avatar?.value || '👤'
@@ -69,7 +107,7 @@ const Profile = () => {
 
             const payload = {
                 ...formData,
-                interests: formData.interests.split(',').map(i => i.trim()).filter(i => i),
+                interests: selectedInterests,
                 avatar
             };
 
@@ -227,16 +265,36 @@ const Profile = () => {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Interests (comma separated)</label>
-                                <input
-                                    type="text"
-                                    name="interests"
-                                    value={formData.interests}
-                                    onChange={handleChange}
-                                    placeholder="Sports, Music, Science..."
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                                />
-                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">These topics help customize your content.</p>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    Interests 
+                                    <span className={`ml-2 text-xs ${selectedInterests.length >= 3 ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                                        ({selectedInterests.length} selected, minimum 3)
+                                    </span>
+                                </label>
+                                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                    {allInterests.map((interest) => {
+                                        const isSelected = selectedInterests.includes(interest.id);
+                                        return (
+                                            <button
+                                                key={interest.id}
+                                                type="button"
+                                                onClick={() => toggleInterest(interest.id)}
+                                                className={`relative p-2 rounded-xl border-2 transition-all text-xs font-medium ${
+                                                    isSelected
+                                                        ? 'bg-indigo-500 border-indigo-500 text-white'
+                                                        : 'bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-indigo-300'
+                                                }`}
+                                            >
+                                                {isSelected && (
+                                                    <Check className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full text-white p-0.5" />
+                                                )}
+                                                <span className="text-lg">{interest.emoji}</span>
+                                                <span className="block truncate">{interest.label}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Select topics to personalize your learning content.</p>
                             </div>
 
                             <div>

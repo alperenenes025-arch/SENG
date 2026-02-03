@@ -157,7 +157,17 @@ exports.forgotPassword = async (req, res) => {
         // Create reset URL
         const resetUrl = `${req.protocol}://${req.get('host').replace('5001', '5173')}/reset-password/${resetToken}`;
 
-        const message = `You are receiving this email because you (or someone else) has requested the reset of a password. Please click the link below to reset your password:\n\n${resetUrl}\n\nThis link will expire in 10 minutes.\n\nIf you did not request this, please ignore this email.`;
+        const message = `You are receiving this email because you (or someone else) has requested the reset of a password.
+
+RESET TOKEN: ${resetToken}
+
+You can either:
+1. Click this link: ${resetUrl}
+2. Or copy the token above and paste it at: http://localhost:5173/reset-password/YOUR_TOKEN
+
+This token will expire in 10 minutes.
+
+If you did not request this, please ignore this email.`;
 
         try {
             await sendEmail({
@@ -194,10 +204,16 @@ exports.resetPassword = async (req, res) => {
         const user = await User.findOne({
             resetPasswordToken,
             resetPasswordExpire: { $gt: Date.now() }
-        });
+        }).select('+password');
 
         if (!user) {
             return res.status(400).json({ success: false, message: 'Invalid or expired token' });
+        }
+
+        // Check if new password is the same as old password
+        const isSamePassword = await user.matchPassword(req.body.password);
+        if (isSamePassword) {
+            return res.status(400).json({ success: false, message: 'New password cannot be the same as your old password' });
         }
 
         // Set new password

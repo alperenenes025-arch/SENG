@@ -22,6 +22,7 @@ import DailyChallenge from './pages/DailyChallenge';
 import Admin from './pages/Admin';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import SelectInterests from './pages/SelectInterests';
 
 const PrivateRoute = ({ children }) => {
     const { user, loading } = useAuth();
@@ -52,12 +53,23 @@ const PlacementRoute = ({ children }) => {
     return children;
 };
 
+const InterestsRoute = ({ children }) => {
+    const { user, loading } = useAuth();
+    if (loading) return <div className="flex justify-center items-center h-screen">Loading...</div>;
+    
+    if (!user) return <Navigate to="/login" />;
+    if (user.interests && user.interests.length >= 3) return <Navigate to="/dashboard" />;
+    
+    return children;
+};
+
 const MainAppRoute = ({ children }) => {
     const { user, loading } = useAuth();
     if (loading) return <div className="flex justify-center items-center h-screen">Loading...</div>;
     
     if (!user) return <Navigate to="/login" />;
-    // Placement test kontrolünü kaldırıyoruz - sadece kayıt olurken yapılacak
+    // Redirect to interests selection if not completed
+    if (!user.interests || user.interests.length < 3) return <Navigate to="/select-interests" />;
     
     return children;
 };
@@ -77,6 +89,11 @@ function App() {
                                 <Route path="/register" element={<RegisterPage />} />
                                 <Route path="/forgot-password" element={<ForgotPassword />} />
                                 <Route path="/reset-password/:token" element={<ResetPassword />} />
+                                <Route path="/select-interests" element={
+                                    <InterestsRoute>
+                                        <SelectInterests />
+                                    </InterestsRoute>
+                                } />
                                 <Route path="/placement-test" element={
                                     <PlacementRoute>
                                         <PlacementTest />
