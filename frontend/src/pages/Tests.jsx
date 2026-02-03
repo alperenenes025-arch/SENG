@@ -67,15 +67,20 @@ const Tests = () => {
         const newAnswers = [...answers];
         newAnswers[currentQuestion] = answerIndex;
         setAnswers(newAnswers);
+    };
 
-        // Anında feedback göster
-        setTimeout(() => {
-            if (currentQuestion < currentTest.questions.length - 1) {
-                setCurrentQuestion(currentQuestion + 1);
-            } else {
-                finishTest();
-            }
-        }, 2000); // 2 saniye bekle
+    const goToPreviousQuestion = () => {
+        if (currentQuestion > 0) {
+            setCurrentQuestion(currentQuestion - 1);
+        }
+    };
+
+    const goToNextQuestion = () => {
+        if (currentQuestion < currentTest.questions.length - 1) {
+            setCurrentQuestion(currentQuestion + 1);
+        } else {
+            finishTest();
+        }
     };
 
     const finishTest = async () => {
@@ -225,16 +230,56 @@ const Tests = () => {
                             })}
                         </div>
                         {hasAnswered && (
-                            <div className="mt-4 text-center">
-                                <p className="text-lg font-semibold">
-                                    {answers[currentQuestion] === question.correctAnswer ? (
-                                        <span className="text-green-600 dark:text-green-400">✓ {t('correct')}!</span>
-                                    ) : (
-                                        <span className="text-red-600 dark:text-red-400">✗ {t('incorrect')}!</span>
-                                    )}
-                                </p>
+                            <div className="mt-6">
+                                <div className="text-center mb-4">
+                                    <p className="text-lg font-semibold">
+                                        {answers[currentQuestion] === question.correctAnswer ? (
+                                            <span className="text-green-600 dark:text-green-400">✓ {t('correct')}!</span>
+                                        ) : (
+                                            <span className="text-red-600 dark:text-red-400">✗ {t('incorrect')}!</span>
+                                        )}
+                                    </p>
+                                </div>
+                                {/* Explanation */}
+                                {question.explanation && (
+                                    <div className={`p-4 rounded-lg border-l-4 ${
+                                        answers[currentQuestion] === question.correctAnswer 
+                                            ? 'bg-green-50 dark:bg-green-900/20 border-green-500' 
+                                            : 'bg-amber-50 dark:bg-amber-900/20 border-amber-500'
+                                    }`}>
+                                        <h4 className="font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
+                                            💡 {t('explanation') || 'Explanation'}
+                                        </h4>
+                                        <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                                            {question.explanation}
+                                        </p>
+                                    </div>
+                                )}
                             </div>
                         )}
+                    </div>
+
+                    {/* Navigation Buttons */}
+                    <div className="flex justify-between items-center">
+                        <button
+                            onClick={goToPreviousQuestion}
+                            disabled={currentQuestion === 0}
+                            className="px-6 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600"
+                        >
+                            ← {t('previous') || 'Previous'}
+                        </button>
+                        <span className="text-sm text-gray-500 dark:text-gray-400">
+                            {hasAnswered ? (t('answerSelected') || 'Answer selected') : (t('selectAnswer') || 'Select an answer')}
+                        </span>
+                        <button
+                            onClick={goToNextQuestion}
+                            disabled={!hasAnswered}
+                            className="px-6 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-indigo-600 text-white hover:bg-indigo-700"
+                        >
+                            {currentQuestion === currentTest.questions.length - 1 
+                                ? (t('finish') || 'Finish') 
+                                : (t('next') || 'Next')} →
+                        </button>
                     </div>
                 </div>
             </div>

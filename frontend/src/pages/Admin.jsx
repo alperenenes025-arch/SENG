@@ -210,42 +210,42 @@ const Admin = () => {
     return (
         <div className="max-w-6xl mx-auto space-y-10">
             <div>
-                <h1 className="text-3xl font-bold text-gray-900">Admin Panel</h1>
-                <p className="text-gray-600">Manage users, AI settings, gamification, and reports.</p>
+                <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Admin Panel</h1>
+                <p className="text-gray-600 dark:text-gray-400">Manage users, AI settings, gamification, and reports.</p>
             </div>
 
-            {message && <div className="bg-green-50 text-green-700 p-3 rounded-lg text-sm">{message}</div>}
-            {error && <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">{error}</div>}
+            {message && <div className="bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 p-3 rounded-lg text-sm">{message}</div>}
+            {error && <div className="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 p-3 rounded-lg text-sm">{error}</div>}
 
-            <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                <h2 className="text-xl font-bold mb-4">User Management</h2>
+            <section className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">User Management</h2>
                 <div className="space-y-3">
                     {users.map((user) => (
-                        <div key={user._id} className="flex items-center justify-between border-b pb-3">
+                        <div key={user._id} className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-3">
                             <div>
-                                <div className="font-semibold text-gray-800">{user.name}</div>
-                                <div className="text-sm text-gray-500">{user.email} • {user.role} • {user.status}</div>
+                                <div className="font-semibold text-gray-800 dark:text-white">{user.name}</div>
+                                <div className="text-sm text-gray-500 dark:text-gray-400">{user.email} • {user.role} • {user.status}</div>
                             </div>
                             <div className="flex items-center space-x-2">
                                 {user.role !== 'admin' ? (
-                                    <button onClick={() => updateUserRole(user._id, 'admin')} className="px-3 py-1 bg-indigo-100 text-indigo-700 rounded">
+                                    <button onClick={() => updateUserRole(user._id, 'admin')} className="px-3 py-1 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 rounded hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-colors">
                                         Make Admin
                                     </button>
                                 ) : (
-                                    <button onClick={() => updateUserRole(user._id, 'student')} className="px-3 py-1 bg-gray-100 text-gray-700 rounded">
+                                    <button onClick={() => updateUserRole(user._id, 'student')} className="px-3 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
                                         Make Student
                                     </button>
                                 )}
                                 {user.status !== 'suspended' ? (
-                                    <button onClick={() => updateUserStatus(user._id, 'suspended')} className="px-3 py-1 bg-yellow-100 text-yellow-700 rounded">
+                                    <button onClick={() => updateUserStatus(user._id, 'suspended')} className="px-3 py-1 bg-yellow-100 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-300 rounded hover:bg-yellow-200 dark:hover:bg-yellow-900/60 transition-colors">
                                         Suspend
                                     </button>
                                 ) : (
-                                    <button onClick={() => updateUserStatus(user._id, 'active')} className="px-3 py-1 bg-green-100 text-green-700 rounded">
+                                    <button onClick={() => updateUserStatus(user._id, 'active')} className="px-3 py-1 bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 rounded hover:bg-green-200 dark:hover:bg-green-900/60 transition-colors">
                                         Reactivate
                                     </button>
                                 )}
-                                <button onClick={() => deleteUser(user._id)} className="px-3 py-1 bg-red-100 text-red-700 rounded">
+                                <button onClick={() => deleteUser(user._id)} className="px-3 py-1 bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 rounded hover:bg-red-200 dark:hover:bg-red-900/60 transition-colors">
                                     Delete
                                 </button>
                             </div>
@@ -255,23 +255,23 @@ const Admin = () => {
             </section>
 
             <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <form onSubmit={saveAiSettings} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
-                    <h2 className="text-xl font-bold">AI Settings</h2>
+                <form onSubmit={saveAiSettings} className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 space-y-4">
+                    <h2 className="text-xl font-bold text-gray-900 dark:text-white">AI Settings</h2>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Restricted Topics (comma separated)</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Restricted Topics (comma separated)</label>
                         <input
                             type="text"
                             value={aiSettings.restrictedTopics}
                             onChange={(e) => setAiSettings({ ...aiSettings, restrictedTopics: e.target.value })}
-                            className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Safety Mode</label>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Safety Mode</label>
                         <select
                             value={aiSettings.safetyMode}
                             onChange={(e) => setAiSettings({ ...aiSettings, safetyMode: e.target.value })}
-                            className="w-full px-3 py-2 border rounded-lg bg-white focus:ring-2 focus:ring-indigo-500"
+                            className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500"
                         >
                             <option value="standard">Standard</option>
                             <option value="strict">Strict</option>
@@ -280,12 +280,12 @@ const Admin = () => {
                     <button type="submit" className="btn-primary">Save AI Settings</button>
                 </form>
 
-                <form onSubmit={saveGamificationSettings} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
-                    <h2 className="text-xl font-bold">Gamification Settings</h2>
+                <form onSubmit={saveGamificationSettings} className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 space-y-4">
+                    <h2 className="text-xl font-bold text-gray-900 dark:text-white">Gamification Settings</h2>
                     {gamificationSettings && (
                         <>
-                            <div className="grid grid-cols-2 gap-3">
-                                <label className="text-sm text-gray-600">Content Points</label>
+                            <div className="grid grid-cols-2 gap-3 items-center">
+                                <label className="text-sm text-gray-600 dark:text-gray-300">Content Points</label>
                                 <input
                                     type="number"
                                     min="0"
@@ -294,9 +294,9 @@ const Admin = () => {
                                         ...gamificationSettings,
                                         points: { ...gamificationSettings.points, content_generated: Number(e.target.value) }
                                     })}
-                                    className="px-3 py-2 border rounded-lg"
+                                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                 />
-                                <label className="text-sm text-gray-600">Exercise Points</label>
+                                <label className="text-sm text-gray-600 dark:text-gray-300">Exercise Points</label>
                                 <input
                                     type="number"
                                     min="0"
@@ -305,9 +305,9 @@ const Admin = () => {
                                         ...gamificationSettings,
                                         points: { ...gamificationSettings.points, exercise_completed: Number(e.target.value) }
                                     })}
-                                    className="px-3 py-2 border rounded-lg"
+                                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                 />
-                                <label className="text-sm text-gray-600">Login Points</label>
+                                <label className="text-sm text-gray-600 dark:text-gray-300">Login Points</label>
                                 <input
                                     type="number"
                                     min="0"
@@ -316,9 +316,9 @@ const Admin = () => {
                                         ...gamificationSettings,
                                         points: { ...gamificationSettings.points, login: Number(e.target.value) }
                                     })}
-                                    className="px-3 py-2 border rounded-lg"
+                                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                 />
-                                <label className="text-sm text-gray-600">Profile Update Points</label>
+                                <label className="text-sm text-gray-600 dark:text-gray-300">Profile Update Points</label>
                                 <input
                                     type="number"
                                     min="0"
@@ -327,11 +327,11 @@ const Admin = () => {
                                         ...gamificationSettings,
                                         points: { ...gamificationSettings.points, profile_update: Number(e.target.value) }
                                     })}
-                                    className="px-3 py-2 border rounded-lg"
+                                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                 />
                             </div>
-                            <div className="grid grid-cols-2 gap-3">
-                                <label className="text-sm text-gray-600">Content Badge Threshold</label>
+                            <div className="grid grid-cols-2 gap-3 items-center">
+                                <label className="text-sm text-gray-600 dark:text-gray-300">Content Badge Threshold</label>
                                 <input
                                     type="number"
                                     min="1"
@@ -340,9 +340,9 @@ const Admin = () => {
                                         ...gamificationSettings,
                                         badges: { ...gamificationSettings.badges, content_count: Number(e.target.value) }
                                     })}
-                                    className="px-3 py-2 border rounded-lg"
+                                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                 />
-                                <label className="text-sm text-gray-600">Exercise Badge Threshold</label>
+                                <label className="text-sm text-gray-600 dark:text-gray-300">Exercise Badge Threshold</label>
                                 <input
                                     type="number"
                                     min="1"
@@ -351,9 +351,9 @@ const Admin = () => {
                                         ...gamificationSettings,
                                         badges: { ...gamificationSettings.badges, exercise_count: Number(e.target.value) }
                                     })}
-                                    className="px-3 py-2 border rounded-lg"
+                                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                 />
-                                <label className="text-sm text-gray-600">Streak 3 Threshold</label>
+                                <label className="text-sm text-gray-600 dark:text-gray-300">Streak 3 Threshold</label>
                                 <input
                                     type="number"
                                     min="1"
@@ -362,9 +362,9 @@ const Admin = () => {
                                         ...gamificationSettings,
                                         badges: { ...gamificationSettings.badges, streak_3: Number(e.target.value) }
                                     })}
-                                    className="px-3 py-2 border rounded-lg"
+                                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                 />
-                                <label className="text-sm text-gray-600">Streak 7 Threshold</label>
+                                <label className="text-sm text-gray-600 dark:text-gray-300">Streak 7 Threshold</label>
                                 <input
                                     type="number"
                                     min="1"
@@ -373,9 +373,9 @@ const Admin = () => {
                                         ...gamificationSettings,
                                         badges: { ...gamificationSettings.badges, streak_7: Number(e.target.value) }
                                     })}
-                                    className="px-3 py-2 border rounded-lg"
+                                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                 />
-                                <label className="text-sm text-gray-600">Points Badge Threshold</label>
+                                <label className="text-sm text-gray-600 dark:text-gray-300">Points Badge Threshold</label>
                                 <input
                                     type="number"
                                     min="1"
@@ -384,7 +384,7 @@ const Admin = () => {
                                         ...gamificationSettings,
                                         badges: { ...gamificationSettings.badges, points_100: Number(e.target.value) }
                                     })}
-                                    className="px-3 py-2 border rounded-lg"
+                                    className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                 />
                             </div>
                             <button type="submit" className="btn-primary">Save Gamification</button>
@@ -393,31 +393,31 @@ const Admin = () => {
                 </form>
             </section>
 
-            <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                <h2 className="text-xl font-bold mb-4">Broadcast Notification</h2>
+            <section className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">Broadcast Notification</h2>
                 <form onSubmit={sendBroadcast} className="space-y-3">
                     <textarea
                         value={broadcastMessage}
                         onChange={(e) => setBroadcastMessage(e.target.value)}
-                        className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500"
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 placeholder-gray-400 dark:placeholder-gray-500"
                         rows="3"
                         placeholder="Enter broadcast message"
                         required
                     />
                     <button type="submit" className="btn-primary">Send Broadcast</button>
                 </form>
-                <div className="mt-4 space-y-2 text-sm text-gray-600">
+                <div className="mt-4 space-y-2 text-sm text-gray-600 dark:text-gray-300">
                     {broadcasts.map((item) => (
-                        <div key={item._id} className="flex items-center justify-between gap-3 border rounded-lg px-3 py-2">
+                        <div key={item._id} className="flex items-center justify-between gap-3 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 bg-gray-50 dark:bg-gray-700/50">
                             <div className="flex flex-col">
-                                <span>{item.message}</span>
-                                {!item.active && <span className="text-xs text-gray-400">Canceled</span>}
+                                <span className="text-gray-800 dark:text-white">{item.message}</span>
+                                {!item.active && <span className="text-xs text-gray-400 dark:text-gray-500">Canceled</span>}
                             </div>
                             {item.active && (
                                 <button
                                     type="button"
                                     onClick={() => setBroadcastToCancel(item._id)}
-                                    className="px-3 py-1 bg-red-50 text-red-700 rounded"
+                                    className="px-3 py-1 bg-red-50 dark:bg-red-900/40 text-red-700 dark:text-red-300 rounded hover:bg-red-100 dark:hover:bg-red-900/60 transition-colors"
                                 >
                                     Cancel
                                 </button>
@@ -427,26 +427,26 @@ const Admin = () => {
                 </div>
             </section>
 
-            <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
-                <h2 className="text-xl font-bold">Reports</h2>
+            <section className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 space-y-4">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">Reports</h2>
                 <div className="flex flex-wrap gap-3">
                     <button type="button" onClick={() => downloadReport('progress')} className="btn-primary">Download Progress CSV</button>
                     <button type="button" onClick={() => downloadReport('logs')} className="btn-primary">Download Logs CSV</button>
                 </div>
             </section>
 
-            <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
-                <h2 className="text-xl font-bold">Backups</h2>
+            <section className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 space-y-4">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">Backups</h2>
                 <button type="button" onClick={createBackup} className="btn-primary">Create Backup</button>
-                <div className="space-y-2 text-sm text-gray-600">
+                <div className="space-y-2 text-sm text-gray-600 dark:text-gray-300">
                     {backups.map((backup) => (
-                        <div key={backup._id} className="flex items-center justify-between border rounded-lg px-3 py-2">
-                            <span>{backup.filename}</span>
+                        <div key={backup._id} className="flex items-center justify-between border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 bg-gray-50 dark:bg-gray-700/50">
+                            <span className="text-gray-800 dark:text-white">{backup.filename}</span>
                             <div className="flex items-center gap-2">
-                                <button type="button" onClick={() => restoreBackup(backup.filename)} className="px-3 py-1 bg-indigo-50 text-indigo-700 rounded">
+                                <button type="button" onClick={() => restoreBackup(backup.filename)} className="px-3 py-1 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 rounded hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors">
                                     Restore
                                 </button>
-                                <button type="button" onClick={() => setBackupToDelete(backup._id)} className="px-3 py-1 bg-red-50 text-red-700 rounded">
+                                <button type="button" onClick={() => setBackupToDelete(backup._id)} className="px-3 py-1 bg-red-50 dark:bg-red-900/40 text-red-700 dark:text-red-300 rounded hover:bg-red-100 dark:hover:bg-red-900/60 transition-colors">
                                     Delete
                                 </button>
                             </div>
@@ -456,24 +456,24 @@ const Admin = () => {
             </section>
 
             {backupToDelete && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-                    <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-                        <h3 className="text-lg font-semibold text-gray-900">Delete backup?</h3>
-                        <p className="mt-2 text-sm text-gray-600">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+                    <div className="w-full max-w-md rounded-xl bg-white dark:bg-gray-800 p-6 shadow-xl border border-gray-200 dark:border-gray-700">
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Delete backup?</h3>
+                        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
                             This will permanently delete the backup file and record. This action cannot be undone.
                         </p>
                         <div className="mt-4 flex items-center justify-end gap-3">
                             <button
                                 type="button"
                                 onClick={() => setBackupToDelete(null)}
-                                className="px-4 py-2 text-sm font-medium text-gray-600"
+                                className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="button"
                                 onClick={() => deleteBackup(backupToDelete)}
-                                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow"
+                                className="rounded-lg bg-red-600 hover:bg-red-700 px-4 py-2 text-sm font-medium text-white shadow transition-colors"
                             >
                                 Delete
                             </button>
@@ -483,24 +483,24 @@ const Admin = () => {
             )}
 
             {broadcastToCancel && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-                    <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-                        <h3 className="text-lg font-semibold text-gray-900">Cancel broadcast?</h3>
-                        <p className="mt-2 text-sm text-gray-600">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+                    <div className="w-full max-w-md rounded-xl bg-white dark:bg-gray-800 p-6 shadow-xl border border-gray-200 dark:border-gray-700">
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Cancel broadcast?</h3>
+                        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
                             This will remove the broadcast for all users. You can send a new one anytime.
                         </p>
                         <div className="mt-4 flex items-center justify-end gap-3">
                             <button
                                 type="button"
                                 onClick={() => setBroadcastToCancel(null)}
-                                className="px-4 py-2 text-sm font-medium text-gray-600"
+                                className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200"
                             >
                                 Keep
                             </button>
                             <button
                                 type="button"
                                 onClick={() => cancelBroadcast(broadcastToCancel)}
-                                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white shadow"
+                                className="rounded-lg bg-red-600 hover:bg-red-700 px-4 py-2 text-sm font-medium text-white shadow transition-colors"
                             >
                                 Cancel Broadcast
                             </button>

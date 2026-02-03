@@ -23,12 +23,12 @@ const Navbar = () => {
         <nav className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-lg shadow-lg sticky top-0 z-50 transition-all border-b border-gray-100 dark:border-gray-800">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between h-16">
-                    <div className="flex">
-                        <Link to={user ? "/dashboard" : "/"} className="flex-shrink-0 flex items-center group">
+                    <div className="flex items-center mr-6">
+                        <Link to={user ? "/dashboard" : "/"} className="flex-shrink-0 flex items-center group gap-3">
                             <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl shadow-lg group-hover:shadow-indigo-500/30 transition-all">
                                 <Zap className="h-5 w-5 text-white" />
                             </div>
-                            <span className="ml-3 font-bold text-xl bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-400 dark:to-purple-400 bg-clip-text text-transparent tracking-tight">AI Learner</span>
+                            <span className="font-bold text-xl bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-400 dark:to-purple-400 bg-clip-text text-transparent tracking-tight whitespace-nowrap">AI Learner</span>
                         </Link>
                     </div>
 
@@ -36,17 +36,18 @@ const Navbar = () => {
                     <div className="hidden md:flex items-center space-x-4">
                         {user ? (
                             <>
-                                <Link to="/dashboard" className="text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 px-3 py-2 rounded-md text-sm font-medium transition-colors">{t('dashboard')}</Link>
-                                <Link to="/daily-challenge" className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-3 py-2 rounded-lg text-sm font-medium hover:shadow-lg transition-all flex items-center gap-1">
+                                <Link to="/dashboard" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-indigo-500/10 hover:to-purple-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('dashboard')}</Link>
+                                <Link to="/daily-challenge" className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-3 py-2 rounded-lg text-sm font-medium hover:shadow-lg hover:shadow-indigo-500/25 transition-all flex items-center gap-1">
                                     <Calendar className="h-4 w-4" />
                                     Daily
                                 </Link>
-                                <Link to="/generate" className="text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 px-3 py-2 rounded-md text-sm font-medium transition-colors">{t('generate')}</Link>
-                                <Link to="/tests" className="text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 px-3 py-2 rounded-md text-sm font-medium transition-colors">{t('tests')}</Link>
-                                <Link to="/exercises" className="text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 px-3 py-2 rounded-md text-sm font-medium transition-colors">{t('exercises')}</Link>
-                                <Link to="/speaking" className="text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 px-3 py-2 rounded-md text-sm font-medium transition-colors">{t('speaking')}</Link>
-                                <Link to="/grammar" className="text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 px-3 py-2 rounded-md text-sm font-medium transition-colors">{t('grammar')}</Link>
-                                <Link to="/history" className="text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 px-3 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-1">
+                                <Link to="/generate" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-blue-500/10 hover:to-cyan-500/10 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('generate')}</Link>
+                                <Link to="/tests" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-green-500/10 hover:to-emerald-500/10 hover:text-green-600 dark:hover:text-green-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('tests')}</Link>
+                                <Link to="/exercises" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-orange-500/10 hover:to-red-500/10 hover:text-orange-600 dark:hover:text-orange-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('exercises')}</Link>
+                                <Link to="/speaking" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-cyan-500/10 hover:to-blue-500/10 hover:text-cyan-600 dark:hover:text-cyan-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('speaking')}</Link>
+                                <Link to="/text-analysis" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-pink-500/10 hover:to-rose-500/10 hover:text-pink-600 dark:hover:text-pink-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('analysis') || 'Analysis'}</Link>
+                                <Link to="/grammar" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-yellow-500/10 hover:to-orange-500/10 hover:text-yellow-600 dark:hover:text-yellow-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('grammar')}</Link>
+                                <Link to="/history" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-purple-500/10 hover:to-pink-500/10 hover:text-purple-600 dark:hover:text-purple-400 px-3 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-1">
                                     <Clock className="h-4 w-4" />
                                     History
                                 </Link>
@@ -97,13 +98,13 @@ const Navbar = () => {
                                         onClick={() => setShowProfileDropdown(!showProfileDropdown)}
                                         className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                                     >
-                                        <div className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center overflow-hidden">
+                                        <div className="w-14 h-14 rounded-full bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center overflow-hidden">
                                             {user.avatar?.type === 'emoji' ? (
-                                                <span className="text-sm">{user.avatar.value}</span>
+                                                <span className="text-2xl">{user.avatar.value}</span>
                                             ) : user.avatar?.type === 'upload' ? (
                                                 <img src={user.avatar.value} alt="Avatar" className="w-full h-full object-cover" />
                                             ) : (
-                                                <User className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                                                <User className="h-7 w-7 text-indigo-600 dark:text-indigo-400" />
                                             )}
                                         </div>
                                         <ChevronDown className="h-4 w-4 text-gray-500 dark:text-gray-400" />

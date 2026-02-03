@@ -144,20 +144,22 @@ const DailyChallenge = () => {
     const handleVocabularyAnswer = (index) => {
         const isCorrect = index === dailyData.vocabulary.correctIndex;
         setDragDropAnswer([index]);
-        setTimeout(() => {
+        // Store result immediately but don't auto-advance
+        const alreadyAnswered = stepResults.find(r => r.step === 'vocabulary');
+        if (!alreadyAnswered) {
             setStepResults(prev => [...prev, { step: 'vocabulary', correct: isCorrect }]);
-            nextStep();
-        }, 1500);
+        }
     };
 
     // Handle grammar test
     const handleGrammarAnswer = (index) => {
         const isCorrect = index === dailyData.grammar.correctAnswer;
         setTestAnswer(index);
-        setTimeout(() => {
+        // Store result immediately but don't auto-advance
+        const alreadyAnswered = stepResults.find(r => r.step === 'grammar');
+        if (!alreadyAnswered) {
             setStepResults(prev => [...prev, { step: 'grammar', correct: isCorrect }]);
-            nextStep();
-        }, 1500);
+        }
     };
 
     // Handle writing submission
@@ -173,10 +175,11 @@ const DailyChallenge = () => {
             setWritingFeedback(data.data);
             const score = data.data?.overallScore || 0;
             const isValid = data.data?.isValid !== false && score >= 50;
-            setTimeout(() => {
+            // Store result but don't auto-advance
+            const alreadyAnswered = stepResults.find(r => r.step === 'writing');
+            if (!alreadyAnswered) {
                 setStepResults(prev => [...prev, { step: 'writing', correct: isValid, score }]);
-                nextStep();
-            }, 4000);
+            }
         } catch (err) {
             console.error('Writing evaluation error:', err);
             // Show error feedback
@@ -186,10 +189,11 @@ const DailyChallenge = () => {
                 errors: ["Server error occurred"],
                 isValid: false
             });
-            setTimeout(() => {
+            // Store result but don't auto-advance
+            const alreadyAnswered = stepResults.find(r => r.step === 'writing');
+            if (!alreadyAnswered) {
                 setStepResults(prev => [...prev, { step: 'writing', correct: false, score: 0 }]);
-                nextStep();
-            }, 3000);
+            }
         }
     };
 
@@ -198,10 +202,11 @@ const DailyChallenge = () => {
     const handleReadingAnswer = (index) => {
         const isCorrect = index === dailyData.reading.correctAnswer;
         setReadingAnswer(index);
-        setTimeout(() => {
+        // Store result but don't auto-advance
+        const alreadyAnswered = stepResults.find(r => r.step === 'reading');
+        if (!alreadyAnswered) {
             setStepResults(prev => [...prev, { step: 'reading', correct: isCorrect }]);
-            nextStep();
-        }, 1500);
+        }
     };
 
     // Handle speaking
@@ -224,17 +229,19 @@ const DailyChallenge = () => {
                 phonetic: dailyData?.speaking?.phonetic
             });
             setSpeakingResult(data.data);
-            setTimeout(() => {
+            // Store result but don't auto-complete day
+            const alreadyAnswered = stepResults.find(r => r.step === 'speaking');
+            if (!alreadyAnswered) {
                 setStepResults(prev => [...prev, { step: 'speaking', correct: data.data?.isCorrect, accuracy: data.data?.accuracy }]);
-                setDayCompleted(true);
-            }, 2000);
+            }
         } catch (err) {
             const isMatch = targetWord.toLowerCase().includes(spoken.toLowerCase().replace('.', ''));
             setSpeakingResult({ isCorrect: isMatch, accuracy: isMatch ? 100 : 50 });
-            setTimeout(() => {
+            // Store result but don't auto-complete day
+            const alreadyAnswered = stepResults.find(r => r.step === 'speaking');
+            if (!alreadyAnswered) {
                 setStepResults(prev => [...prev, { step: 'speaking', correct: isMatch }]);
-                setDayCompleted(true);
-            }, 2000);
+            }
         }
     };
 
@@ -248,9 +255,39 @@ const DailyChallenge = () => {
         }
     };
 
+    const prevStep = () => {
+        if (currentStep > 0) {
+            setCurrentStep(prev => prev - 1);
+        }
+    };
+
     const nextStep = () => {
         if (currentStep < steps.length - 1) {
             setCurrentStep(prev => prev + 1);
+        } else {
+            // Last step - complete the day
+            setDayCompleted(true);
+        }
+    };
+
+    // Check if current step has been answered
+    const isCurrentStepAnswered = () => {
+        const stepNames = ['vocabulary', 'grammar', 'writing', 'reading', 'speaking'];
+        const currentStepName = stepNames[currentStep];
+        
+        switch (currentStepName) {
+            case 'vocabulary':
+                return dragDropAnswer.length > 0;
+            case 'grammar':
+                return testAnswer !== null;
+            case 'writing':
+                return writingFeedback !== null;
+            case 'reading':
+                return readingAnswer !== null;
+            case 'speaking':
+                return speakingResult !== null;
+            default:
+                return false;
         }
     };
 
@@ -767,6 +804,31 @@ const DailyChallenge = () => {
                         )}
                     </div>
                 )}
+
+                {/* Navigation Buttons */}
+                <div className="flex justify-between items-center mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
+                    <button
+                        onClick={prevStep}
+                        disabled={currentStep === 0}
+                        className="px-6 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600"
+                    >
+                        ← {t('previous') || 'previous'}
+                    </button>
+                    <span className="text-sm text-gray-500 dark:text-gray-400">
+                        {isCurrentStepAnswered() 
+                            ? <span className="text-green-500 dark:text-green-400 flex items-center gap-1">✓ Completed</span>
+                            : <span className="text-amber-500 dark:text-amber-400">Answer to continue</span>}
+                    </span>
+                    <button
+                        onClick={nextStep}
+                        disabled={!isCurrentStepAnswered()}
+                        className="px-6 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-indigo-600 text-white hover:bg-indigo-700"
+                    >
+                        {currentStep === steps.length - 1 
+                            ? (t('finish') || 'Finish') 
+                            : (t('next') || 'next')} →
+                    </button>
+                </div>
             </div>
         </div>
     );

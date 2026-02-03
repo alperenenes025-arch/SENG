@@ -387,3 +387,13 @@ input, textarea, select {
   transform: translateY(-4px);
   @apply shadow-xl;
 }
+
+/* Divider with gradient */
+.divider {
+  @apply h-px w-full;
+  background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.3), transparent);
+}
+
+.dark .divider {
+  background: linear-gradient(90deg, transparent, rgba(129, 140, 248, 0.3), transparent);
+}

@@ -69,6 +69,13 @@ const LoginPage = () => {
                                 />
                             </div>
                         </div>
+                        
+                        <div className="text-right">
+                            <Link to="/forgot-password" className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">
+                                Forgot Password?
+                            </Link>
+                        </div>
+                        
                         <button type="submit" className="w-full btn-primary py-3 text-lg mt-6">
                             Sign In
                         </button>

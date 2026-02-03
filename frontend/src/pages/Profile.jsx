@@ -5,7 +5,7 @@ import axios from 'axios';
 import { Save, Upload, User } from 'lucide-react';
 
 const Profile = () => {
-    const { user } = useAuth();
+    const { user, refreshUser } = useAuth();
     const { language, changeLanguage, t } = useLanguage();
 
     const [formData, setFormData] = useState({
@@ -76,6 +76,8 @@ const Profile = () => {
             const { data } = await axios.put('/api/auth/updatedetails', payload, config);
             if (data.success) {
                 setMessage('Profile updated successfully!');
+                // Refresh user data so changes reflect across the app
+                await refreshUser();
             }
         } catch (error) {
             setMessage('Failed to update profile');

@@ -20,6 +20,8 @@ import Pronunciation from './pages/Pronunciation';
 import Speaking from './pages/Speaking';
 import DailyChallenge from './pages/DailyChallenge';
 import Admin from './pages/Admin';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 
 const PrivateRoute = ({ children }) => {
     const { user, loading } = useAuth();
@@ -73,6 +75,8 @@ function App() {
                                 <Route path="/" element={<LandingPage />} />
                                 <Route path="/login" element={<LoginPage />} />
                                 <Route path="/register" element={<RegisterPage />} />
+                                <Route path="/forgot-password" element={<ForgotPassword />} />
+                                <Route path="/reset-password/:token" element={<ResetPassword />} />
                                 <Route path="/placement-test" element={
                                     <PlacementRoute>
                                         <PlacementTest />

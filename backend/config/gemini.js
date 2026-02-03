@@ -1,40 +1,75 @@
-const { GoogleGenerativeAI } = require("@google/generative-ai");
+const Groq = require("groq-sdk");
 require("dotenv").config();
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
-// Get the Gemini model - using gemini-pro which is stable
-const getModel = (modelName = "gemini-2.0-flash") => {
-    return genAI.getGenerativeModel({ model: modelName });
-};
+// Model to use - Llama 3.3 70B is fast and capable
+const MODEL = "llama-3.3-70b-versatile";
 
-// Generate content with Gemini
+// Generate content with Groq
 const generateContent = async (prompt, systemPrompt = "") => {
-    const model = getModel();
+    const messages = [];
     
-    const fullPrompt = systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt;
+    if (systemPrompt) {
+        messages.push({ role: "system", content: systemPrompt });
+    }
+    messages.push({ role: "user", content: prompt });
     
-    const result = await model.generateContent(fullPrompt);
-    const response = await result.response;
-    return response.text();
+    const completion = await groq.chat.completions.create({
+        messages,
+        model: MODEL,
+        temperature: 0.7,
+        max_tokens: 4096,
+    });
+    
+    return completion.choices[0]?.message?.content || "";
 };
 
 // Generate content with JSON response
-const generateJSON = async (prompt, systemPrompt = "") => {
-    const model = getModel();
+const generateJSON = async (prompt, systemPrompt = "", retries = 2) => {
+    const jsonSystemPrompt = systemPrompt 
+        ? `${systemPrompt}\n\nIMPORTANT: Return ONLY valid JSON, no markdown code blocks, no explanations.`
+        : "IMPORTANT: Return ONLY valid JSON, no markdown code blocks, no explanations.";
     
-    const fullPrompt = systemPrompt 
-        ? `${systemPrompt}\n\nIMPORTANT: Return ONLY valid JSON, no markdown code blocks.\n\n${prompt}` 
-        : `IMPORTANT: Return ONLY valid JSON, no markdown code blocks.\n\n${prompt}`;
-    
-    const result = await model.generateContent(fullPrompt);
-    const response = await result.response;
-    let text = response.text();
-    
-    // Remove markdown code blocks if present
-    text = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-    
-    return JSON.parse(text);
+    let lastError;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+            const messages = [
+                { role: "system", content: jsonSystemPrompt },
+                { role: "user", content: prompt }
+            ];
+            
+            const completion = await groq.chat.completions.create({
+                messages,
+                model: MODEL,
+                temperature: 0.7,
+                max_tokens: 4096,
+                response_format: { type: "json_object" },
+            });
+            
+            let text = completion.choices[0]?.message?.content || "{}";
+            
+            // Remove markdown code blocks if present
+            text = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+            
+            // Try to fix common JSON issues
+            // Remove trailing commas before ] or }
+            text = text.replace(/,(\s*[\]\}])/g, '$1');
+            
+            return JSON.parse(text);
+        } catch (error) {
+            console.error(`JSON generation attempt ${attempt + 1} failed:`, error.message);
+            lastError = error;
+            if (attempt < retries) {
+                await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second before retry
+            }
+        }
+    }
+    throw lastError;
 };
+
+// Legacy exports for compatibility
+const genAI = null;
+const getModel = () => null;
 
 module.exports = { genAI, getModel, generateContent, generateJSON };

@@ -124,6 +124,23 @@ const Exercises = () => {
         setShowExerciseResult(true);
     };
 
+    const goToPreviousExercise = () => {
+        if (currentExerciseIndex > 0) {
+            const prevIndex = currentExerciseIndex - 1;
+            setCurrentExerciseIndex(prevIndex);
+            
+            // Restore the previous exercise result if exists
+            const previousResult = allResults.find(r => r.exerciseIndex === prevIndex);
+            if (previousResult) {
+                setUserAnswers(previousResult.answers);
+                setAvailableWords([]);
+                setShowExerciseResult(true);
+            } else {
+                initializeExercise(allExercises[prevIndex]);
+            }
+        }
+    };
+
     const goToNextExercise = () => {
         if (currentExerciseIndex < allExercises.length - 1) {
             const nextIndex = currentExerciseIndex + 1;
@@ -399,14 +416,65 @@ const Exercises = () => {
                         <div className="text-lg leading-relaxed p-6 bg-gray-50 dark:bg-gray-700 rounded-lg text-gray-900 dark:text-white">
                             {renderTextWithBlanks()}
                         </div>
+                        
+                        {/* Explanations Section */}
+                        <div className="mt-6 space-y-4">
+                            <h4 className="text-lg font-semibold text-gray-900 dark:text-white">Explanations:</h4>
+                            {currentExercise.blanks.map((blank, index) => {
+                                const isCorrect = userAnswers[index] === blank.correctAnswer;
+                                return (
+                                    <div 
+                                        key={index}
+                                        className={`p-4 rounded-lg border-l-4 ${
+                                            isCorrect 
+                                                ? 'bg-green-50 dark:bg-green-900/20 border-green-500' 
+                                                : 'bg-red-50 dark:bg-red-900/20 border-red-500'
+                                        }`}
+                                    >
+                                        <div className="flex items-start gap-3">
+                                            {isCorrect ? (
+                                                <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+                                            ) : (
+                                                <XCircle className="h-5 w-5 text-red-500 mt-0.5 flex-shrink-0" />
+                                            )}
+                                            <div className="flex-1">
+                                                <div className="font-medium text-gray-900 dark:text-white mb-1">
+                                                    Blank {index + 1}: 
+                                                    <span className={`ml-2 ${isCorrect ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                                                        {userAnswers[index] || '(empty)'}
+                                                    </span>
+                                                    {!isCorrect && (
+                                                        <span className="text-green-600 dark:text-green-400 ml-2">
+                                                            → Correct: {blank.correctAnswer}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p className="text-gray-600 dark:text-gray-400 text-sm">
+                                                    {blank.explanation || 'This is the grammatically correct answer for this context.'}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
 
-                    <div className="text-center">
+                    {/* Navigation Buttons */}
+                    <div className="flex justify-between items-center">
+                        <button
+                            onClick={goToPreviousExercise}
+                            disabled={currentExerciseIndex === 0}
+                            className="px-6 py-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600"
+                        >
+                            ← {t('previous') || 'Previous'}
+                        </button>
+                        
                         {isLastExercise ? (
                             <button 
                                 onClick={finishAllExercises}
                                 disabled={submitting}
-                                className="btn-primary flex items-center justify-center gap-2 mx-auto"
+                                className="btn-primary flex items-center justify-center gap-2"
                             >
                                 {submitting ? (
                                     <>
@@ -423,9 +491,9 @@ const Exercises = () => {
                         ) : (
                             <button 
                                 onClick={goToNextExercise}
-                                className="btn-primary flex items-center justify-center gap-2 mx-auto"
+                                className="btn-primary flex items-center justify-center gap-2"
                             >
-                                <span>Next Exercise</span>
+                                <span>{t('next') || 'Next'}</span>
                                 <ChevronRight className="h-5 w-5" />
                             </button>
                         )}
@@ -587,6 +655,14 @@ const Exercises = () => {
                         >
                             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                             <span>Advanced (C1) - Complex Structures</span>
+                        </button>
+                        <button 
+                            onClick={() => startExercises('C2')} 
+                            disabled={loading}
+                            className="w-full btn-secondary disabled:opacity-50 flex items-center justify-center space-x-2"
+                        >
+                            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                            <span>Proficient (C2) - Native-Level Mastery</span>
                         </button>
                         <button 
                             onClick={() => startExercises()} 

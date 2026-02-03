@@ -1,228 +1,70 @@
 const Exercise = require('../models/Exercise');
 const User = require('../models/User');
+const { generateJSON } = require("../config/gemini");
 
-// Generate all exercises for a level (5 exercises per level)
+// Generate all exercises for a level using AI
 exports.generateDragDropExercise = async (req, res) => {
     try {
         const { level } = req.body;
         
-        const allExercises = {
-            A1: [
-                {
-                    text: "I ___ a student. My name ___ John.",
-                    blanks: [
-                        { position: 0, correctAnswer: "am" },
-                        { position: 1, correctAnswer: "is" }
-                    ],
-                    words: ["am", "is", "are", "be", "was", "were"]
-                },
-                {
-                    text: "She ___ to school every day. We ___ lunch at noon.",
-                    blanks: [
-                        { position: 0, correctAnswer: "goes" },
-                        { position: 1, correctAnswer: "eat" }
-                    ],
-                    words: ["goes", "eat", "go", "eats", "eating", "went"]
-                },
-                {
-                    text: "They ___ two cats. The cats ___ very cute.",
-                    blanks: [
-                        { position: 0, correctAnswer: "have" },
-                        { position: 1, correctAnswer: "are" }
-                    ],
-                    words: ["have", "are", "has", "is", "having", "being"]
-                },
-                {
-                    text: "My mother ___ in a hospital. She ___ a doctor.",
-                    blanks: [
-                        { position: 0, correctAnswer: "works" },
-                        { position: 1, correctAnswer: "is" }
-                    ],
-                    words: ["works", "is", "work", "are", "working", "be"]
-                },
-                {
-                    text: "I ___ coffee in the morning. It ___ me wake up.",
-                    blanks: [
-                        { position: 0, correctAnswer: "drink" },
-                        { position: 1, correctAnswer: "helps" }
-                    ],
-                    words: ["drink", "helps", "drinks", "help", "drinking", "helping"]
-                }
-            ],
-            A2: [
-                {
-                    text: "Yesterday I ___ to the cinema. The movie ___ very exciting.",
-                    blanks: [
-                        { position: 0, correctAnswer: "went" },
-                        { position: 1, correctAnswer: "was" }
-                    ],
-                    words: ["went", "was", "go", "is", "going", "were"]
-                },
-                {
-                    text: "She ___ her homework before dinner. Then she ___ TV.",
-                    blanks: [
-                        { position: 0, correctAnswer: "finished" },
-                        { position: 1, correctAnswer: "watched" }
-                    ],
-                    words: ["finished", "watched", "finish", "watch", "finishing", "watching"]
-                },
-                {
-                    text: "We ___ a great time at the party. Everyone ___ and laughed.",
-                    blanks: [
-                        { position: 0, correctAnswer: "had" },
-                        { position: 1, correctAnswer: "danced" }
-                    ],
-                    words: ["had", "danced", "have", "dance", "having", "dancing"]
-                },
-                {
-                    text: "I ___ learning English for two years. It ___ getting easier.",
-                    blanks: [
-                        { position: 0, correctAnswer: "have been" },
-                        { position: 1, correctAnswer: "is" }
-                    ],
-                    words: ["have been", "is", "am", "was", "been", "are"]
-                },
-                {
-                    text: "The train ___ at 9 AM tomorrow. We ___ to arrive early.",
-                    blanks: [
-                        { position: 0, correctAnswer: "leaves" },
-                        { position: 1, correctAnswer: "need" }
-                    ],
-                    words: ["leaves", "need", "leave", "needs", "leaving", "needing"]
-                }
-            ],
-            B1: [
-                {
-                    text: "If I ___ more money, I ___ a new car.",
-                    blanks: [
-                        { position: 0, correctAnswer: "had" },
-                        { position: 1, correctAnswer: "would buy" }
-                    ],
-                    words: ["had", "would buy", "have", "will buy", "has", "buy"]
-                },
-                {
-                    text: "She told me that she ___ to Paris before. It ___ her dream.",
-                    blanks: [
-                        { position: 0, correctAnswer: "had never been" },
-                        { position: 1, correctAnswer: "was" }
-                    ],
-                    words: ["had never been", "was", "has never been", "is", "never been", "were"]
-                },
-                {
-                    text: "The book ___ by millions of people. It ___ translated into 50 languages.",
-                    blanks: [
-                        { position: 0, correctAnswer: "has been read" },
-                        { position: 1, correctAnswer: "has been" }
-                    ],
-                    words: ["has been read", "has been", "was read", "was", "is read", "is"]
-                },
-                {
-                    text: "I wish I ___ speak French fluently. It ___ help me at work.",
-                    blanks: [
-                        { position: 0, correctAnswer: "could" },
-                        { position: 1, correctAnswer: "would" }
-                    ],
-                    words: ["could", "would", "can", "will", "should", "might"]
-                },
-                {
-                    text: "By the time we arrived, the movie ___. We ___ very disappointed.",
-                    blanks: [
-                        { position: 0, correctAnswer: "had started" },
-                        { position: 1, correctAnswer: "were" }
-                    ],
-                    words: ["had started", "were", "has started", "was", "started", "are"]
-                }
-            ],
-            B2: [
-                {
-                    text: "Had I ___ about the meeting, I ___ attended it.",
-                    blanks: [
-                        { position: 0, correctAnswer: "known" },
-                        { position: 1, correctAnswer: "would have" }
-                    ],
-                    words: ["known", "would have", "knew", "will have", "know", "have"]
-                },
-                {
-                    text: "The report ___ submitted by Friday, otherwise we ___ the deadline.",
-                    blanks: [
-                        { position: 0, correctAnswer: "must be" },
-                        { position: 1, correctAnswer: "will miss" }
-                    ],
-                    words: ["must be", "will miss", "should be", "miss", "has to be", "missed"]
-                },
-                {
-                    text: "Not only ___ she the exam, but she also ___ the highest score.",
-                    blanks: [
-                        { position: 0, correctAnswer: "did" },
-                        { position: 1, correctAnswer: "achieved" }
-                    ],
-                    words: ["did", "achieved", "does", "achieve", "has", "achieving"]
-                },
-                {
-                    text: "The problem ___ solved if the team ___ together more effectively.",
-                    blanks: [
-                        { position: 0, correctAnswer: "could be" },
-                        { position: 1, correctAnswer: "worked" }
-                    ],
-                    words: ["could be", "worked", "can be", "works", "would be", "working"]
-                },
-                {
-                    text: "It is essential that he ___ the instructions carefully before ___ the equipment.",
-                    blanks: [
-                        { position: 0, correctAnswer: "read" },
-                        { position: 1, correctAnswer: "using" }
-                    ],
-                    words: ["read", "using", "reads", "use", "reading", "used"]
-                }
-            ],
-            C1: [
-                {
-                    text: "Scarcely ___ the announcement been made ___ chaos erupted in the room.",
-                    blanks: [
-                        { position: 0, correctAnswer: "had" },
-                        { position: 1, correctAnswer: "when" }
-                    ],
-                    words: ["had", "when", "has", "than", "was", "before"]
-                },
-                {
-                    text: "Were it not for his dedication, the project ___ never ___ completed on time.",
-                    blanks: [
-                        { position: 0, correctAnswer: "would have" },
-                        { position: 1, correctAnswer: "been" }
-                    ],
-                    words: ["would have", "been", "will have", "be", "could have", "being"]
-                },
-                {
-                    text: "The more thoroughly you research the topic, the ___ your argument will be ___.",
-                    blanks: [
-                        { position: 0, correctAnswer: "stronger" },
-                        { position: 1, correctAnswer: "presented" }
-                    ],
-                    words: ["stronger", "presented", "strong", "presenting", "strongest", "present"]
-                },
-                {
-                    text: "Under no circumstances ___ the confidential information ___ to third parties.",
-                    blanks: [
-                        { position: 0, correctAnswer: "should" },
-                        { position: 1, correctAnswer: "be disclosed" }
-                    ],
-                    words: ["should", "be disclosed", "shall", "disclose", "must", "disclosed"]
-                },
-                {
-                    text: "It is imperative that all participants ___ informed and that they ___ accordingly.",
-                    blanks: [
-                        { position: 0, correctAnswer: "be" },
-                        { position: 1, correctAnswer: "prepare" }
-                    ],
-                    words: ["be", "prepare", "are", "prepares", "being", "prepared"]
-                }
-            ]
-        };
+        // Random topics to ensure variety
+        const topics = ['daily life', 'travel', 'food', 'work', 'hobbies', 'family', 'weather', 'sports', 'music', 'animals', 'technology', 'health', 'education', 'shopping', 'nature'];
+        const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+        const randomSeed = Math.floor(Math.random() * 10000);
+        
+        const prompt = `Generate 5 UNIQUE English fill-in-the-blank exercises for ${level} CEFR level.
 
-        const exercises = allExercises[level] || allExercises.A1;
-        res.json({ success: true, data: { exercises, level, totalExercises: exercises.length } });
+IMPORTANT: Generate NEW and DIFFERENT exercises every time. Use topic: "${randomTopic}" for inspiration. Random seed: ${randomSeed}
+
+For each exercise:
+1. Create a sentence with exactly 2 blanks marked as ___
+2. Determine the grammatically correct word for each blank
+3. Explain WHY each answer is correct
+4. Provide 6 word options (including the 2 correct answers)
+
+TRY NOT TO use these examples:
+- "I am a student" 
+- "My name is John"
+- Create completely original sentences!
+
+Level guidelines:
+- A1: Basic verb "to be", simple present tense
+- A2: Past simple, present continuous
+- B1: Present perfect, conditionals
+- B2: Advanced conditionals, modal verbs
+- C1: Subjunctive, inversion
+
+Return JSON:
+{
+  "exercises": [
+    {
+      "text": "sentence with ___ blanks ___",
+      "blanks": [
+        { "position": 0, "correctAnswer": "word", "explanation": "reason" },
+        { "position": 1, "correctAnswer": "word", "explanation": "reason" }
+      ],
+      "words": ["word1", "word2", "word3", "word4", "word5", "word6"]
+    }
+  ]
+}`;
+
+        const systemPrompt = "You are an English grammar expert. Generate UNIQUE exercises each time - never repeat the same sentences. Be creative!";
+        
+        let result = await generateJSON(prompt, systemPrompt);
+        
+        // Handle different response formats
+        if (Array.isArray(result)) {
+            result = { exercises: result };
+        }
+        
+        if (!result.exercises || !Array.isArray(result.exercises) || result.exercises.length === 0) {
+            throw new Error('Invalid response format');
+        }
+
+        res.json({ success: true, data: { exercises: result.exercises, level, totalExercises: result.exercises.length } });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        console.error('Error generating exercises:', error);
+        res.status(500).json({ success: false, message: 'Error generating exercises. Please try again.' });
     }
 };
 

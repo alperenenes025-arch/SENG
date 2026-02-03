@@ -265,11 +265,15 @@ const Speaking = () => {
         setFeedback(null);
     };
 
-    // Reset practice
+    // Reset practice and start recording again
     const resetPractice = () => {
         setSpokenText('');
         setFeedback(null);
         setError('');
+        // Automatically start recording again
+        setTimeout(() => {
+            startRecording();
+        }, 100);
     };
 
     return (

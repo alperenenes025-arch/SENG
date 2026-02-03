@@ -95,13 +95,19 @@ const Dashboard = () => {
         B1: 'from-purple-500 to-pink-600',
         B2: 'from-orange-500 to-red-600',
         C1: 'from-cyan-500 to-blue-600',
-        C2: 'from-yellow-500 to-orange-600'
+        C2: 'from-yellow-500 to-orange-600',
+        'Not Selected': 'from-gray-500 to-gray-600'
     };
 
     const levelNames = {
         A1: 'Beginner', A2: 'Elementary', B1: 'Intermediate',
-        B2: 'Upper-Intermediate', C1: 'Advanced', C2: 'Proficient'
+        B2: 'Upper-Intermediate', C1: 'Advanced', C2: 'Proficient',
+        'Not Selected': 'Not Set'
     };
+
+    // User's profile language level (set in Profile settings)
+    const userLevel = user?.languageLevel || 'Not Selected';
+    const userLevelColor = levelColors[userLevel] || levelColors['Not Selected'];
 
     return (
         <div className="space-y-8">
@@ -177,12 +183,12 @@ const Dashboard = () => {
 
                 <div className="card bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border-indigo-200 dark:border-indigo-800/50 p-4">
                     <div className="flex items-center gap-3">
-                        <div className={`p-2 rounded-xl bg-gradient-to-br ${levelInfo.color}`}>
+                        <div className={`p-2 rounded-xl bg-gradient-to-br ${userLevelColor}`}>
                             <TrendingUp className="h-5 w-5 text-white" />
                         </div>
                         <div>
                             <p className="text-sm text-gray-500 dark:text-gray-400">Level</p>
-                            <p className="text-2xl font-bold text-gray-900 dark:text-white">{levelInfo.level}</p>
+                            <p className="text-2xl font-bold text-gray-900 dark:text-white">{userLevel}</p>
                         </div>
                     </div>
                 </div>

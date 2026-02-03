@@ -13,6 +13,11 @@ exports.analyzeText = async (req, res) => {
         const prompt = `Analyze this English text for grammar errors and provide corrections:
 "${text}"
 
+SCORING RULES:
+- If the sentence is grammatically correct with no errors, overallScore MUST be 100
+- Deduct points only for actual grammar mistakes, spelling errors, or incorrect word usage
+- Minor stylistic preferences should NOT reduce the score
+
 Return ONLY a JSON object with this format:
 {
   "analysis": [
@@ -28,32 +33,31 @@ Return ONLY a JSON object with this format:
       ]
     }
   ],
-  "overallScore": 85
-}`;
+  "overallScore": 100
+}
+
+If there are no grammar errors, return overallScore: 100 and isCorrect: true with empty corrections array.`;
 
         let analysisResult;
         
         try {
-            analysisResult = await generateJSON(prompt, "You are an English grammar checker. Return only valid JSON.");
+            analysisResult = await generateJSON(prompt, "You are an English grammar checker. Return only valid JSON. Give 100% score if the text is grammatically correct.");
         } catch (apiError) {
-            console.error('Gemini API Error:', apiError.message);
-            // Fallback analysis when Gemini fails
-            const sentences = text.split(/[.!?]+/).filter(s => s.trim());
-            analysisResult = {
-                analysis: sentences.map(sentence => ({
-                    sentence: sentence.trim(),
-                    isCorrect: true,
-                    corrections: []
-                })),
-                overallScore: 75
-            };
+            console.error('Groq API Error:', apiError.message);
+            throw new Error("Failed to analyze text. Please try again.");
+        }
+
+        // Ensure score is 100 if all sentences are correct
+        const allCorrect = analysisResult.analysis?.every(a => a.isCorrect === true && (!a.corrections || a.corrections.length === 0));
+        if (allCorrect) {
+            analysisResult.overallScore = 100;
         }
 
         const textAnalysis = await TextAnalysis.create({
             user: req.user.id,
             originalText: text,
             analysis: analysisResult.analysis || [],
-            overallScore: analysisResult.overallScore || 75
+            overallScore: analysisResult.overallScore || 100
         });
 
         res.json({ success: true, data: textAnalysis });
@@ -121,13 +125,8 @@ Return ONLY a JSON object with this exact format:
         try {
             evaluationResult = await generateJSON(prompt, "You are a fair and encouraging pronunciation expert. Return only valid JSON. If the user said the correct words in order, give high accuracy. Be lenient but accurate.");
         } catch (parseError) {
-            console.error("Gemini Error:", parseError);
-            // Fallback evaluation - be generous
-            evaluationResult = {
-                accuracy: 85,
-                feedback: "Great effort! Keep practicing.",
-                wordByWordComparison: []
-            };
+            console.error("Groq API Error:", parseError);
+            throw new Error("Failed to evaluate pronunciation. Please try again.");
         }
 
         console.log("Sending evaluation result:", evaluationResult);
@@ -194,19 +193,8 @@ Generate exactly 8 sentences now.`;
                 throw new Error("No sentences generated");
             }
         } catch (parseError) {
-            console.error("Gemini Error:", parseError);
-            
-            // Fallback sentences
-            generatedSentences = [
-                `I like ${topic}.`,
-                `This is about ${topic}.`,
-                `${topic} is interesting.`,
-                `I learn about ${topic} every day.`,
-                `Many people enjoy ${topic}.`,
-                `${topic} helps us understand more.`,
-                `I think ${topic} is very important.`,
-                `Let me tell you about ${topic}.`
-            ];
+            console.error("Groq API Error:", parseError);
+            throw new Error("Failed to generate sentences. Please try again.");
         }
 
         console.log(`Generated ${generatedSentences.length} sentences for topic: ${topic}, level: ${level}`);
@@ -277,17 +265,8 @@ Make sure words are appropriate for ${level} level learners. Include phonetic tr
         try {
             result = await generateJSON(prompt, "You are an English pronunciation teacher. Generate appropriate vocabulary for speaking practice. Return only valid JSON.");
         } catch (parseError) {
-            console.error("Gemini Error:", parseError);
-            // Fallback words
-            result = {
-                words: [
-                    { word: "hello", phonetic: "/həˈloʊ/", meaning: "a greeting", example: "Hello, how are you?", difficulty: 1 },
-                    { word: "thank you", phonetic: "/θæŋk juː/", meaning: "expression of gratitude", example: "Thank you for your help.", difficulty: 1 },
-                    { word: "beautiful", phonetic: "/ˈbjuːtɪfʊl/", meaning: "very attractive", example: "The sunset is beautiful.", difficulty: 2 },
-                    { word: "wonderful", phonetic: "/ˈwʌndərfʊl/", meaning: "extremely good", example: "We had a wonderful time.", difficulty: 2 },
-                    { word: "important", phonetic: "/ɪmˈpɔːrtənt/", meaning: "of great significance", example: "This is very important.", difficulty: 2 }
-                ]
-            };
+            console.error("Groq API Error:", parseError);
+            throw new Error("Failed to generate words. Please try again.");
         }
 
         res.json({ success: true, data: result });
@@ -363,36 +342,8 @@ Return ONLY this JSON:
         try {
             result = await generateJSON(prompt, "You are a STRICT pronunciation evaluator. Only mark correct if they said the right word. Return only valid JSON.");
         } catch (parseError) {
-            console.error("Gemini Error:", parseError);
-            // Stricter fallback evaluation using local similarity check
-            const isCorrect = isExactMatch || (isCloseMatch && similarity >= 80);
-            let accuracy = similarity;
-            
-            // If completely different words, give very low score
-            if (similarity < 50) {
-                accuracy = Math.max(10, similarity);
-            }
-            
-            let feedback;
-            if (isCorrect) {
-                feedback = "Great job! You pronounced it correctly!";
-            } else if (similarity >= 50) {
-                feedback = `You said "${spokenText}" but the target was "${targetWord}". Close, but try again!`;
-            } else {
-                feedback = `You said "${spokenText}" but you should say "${targetWord}". Listen to the word and try again.`;
-            }
-            
-            result = {
-                isCorrect,
-                accuracy,
-                feedback,
-                pronunciation_tips: isCorrect 
-                    ? ["Great pronunciation!"] 
-                    : ["Listen to the word first", "Speak slowly and clearly", `Practice saying: ${targetWord}`],
-                common_mistakes: isCorrect ? [] : [`Said "${spokenText}" instead of "${targetWord}"`],
-                encouragement: isCorrect ? "Excellent work!" : "Keep practicing, you'll get it!",
-                phonetic_breakdown: phonetic || targetWord
-            };
+            console.error("Groq API Error:", parseError);
+            throw new Error("Failed to evaluate speaking. Please try again.");
         }
 
         res.json({ success: true, data: result });
@@ -471,52 +422,8 @@ Return ONLY this JSON:
         try {
             result = await generateJSON(aiPrompt, "You are a strict but fair English teacher. Evaluate writing honestly. Return only valid JSON. Do not give high scores for gibberish or nonsense text.");
         } catch (apiError) {
-            console.error('Gemini API Error for writing evaluation:', apiError.message);
-            
-            // Manual fallback - basic checks
-            const hasSubject = /\b(I|You|He|She|It|We|They|The|A|An|My|Your|This|That)\b/i.test(trimmedText);
-            const hasVerb = /\b(am|is|are|was|were|have|has|had|do|does|did|will|would|can|could|like|love|want|need|go|come|see|know|think|make|take|get)\b/i.test(trimmedText);
-            const endsWithPunctuation = /[.!?]$/.test(trimmedText);
-            const properLength = wordCount >= minWordCount;
-            
-            let score = 30; // Base score
-            let errors = [];
-            let suggestions = [];
-            
-            if (hasSubject) score += 15;
-            else errors.push("Missing a clear subject (I, You, He, She, It, etc.)");
-            
-            if (hasVerb) score += 20;
-            else errors.push("Missing a verb (am, is, are, have, do, like, etc.)");
-            
-            if (endsWithPunctuation) score += 10;
-            else {
-                errors.push("Missing punctuation at the end");
-                suggestions.push("End your sentence with a period (.), question mark (?), or exclamation mark (!)");
-            }
-            
-            if (properLength) score += 15;
-            else {
-                errors.push("Sentence is too short");
-                suggestions.push(`Try to write at least ${minWordCount} words`);
-            }
-            
-            // Cap the score
-            score = Math.min(score, 90);
-            
-            result = {
-                overallScore: score,
-                isValid: score >= 50,
-                feedback: score >= 70 
-                    ? "Good effort! Your sentence has basic structure."
-                    : score >= 50 
-                        ? "Your sentence needs some improvement. Check the errors below."
-                        : "This doesn't appear to be a proper English sentence. Please try again.",
-                errors,
-                corrections: [],
-                positives: hasSubject && hasVerb ? ["You have a basic sentence structure"] : [],
-                suggestions
-            };
+            console.error('Groq API Error for writing evaluation:', apiError.message);
+            throw new Error("Failed to evaluate writing. Please try again.");
         }
 
         res.json({ success: true, data: result });

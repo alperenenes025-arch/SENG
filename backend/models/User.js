@@ -65,6 +65,8 @@ const UserSchema = new mongoose.Schema({
         target: { type: Number, default: 0 }, // e.g., number of words or exercises
         progress: { type: Number, default: 0 }
     },
+    resetPasswordToken: String,
+    resetPasswordExpire: Date,
     createdAt: {
         type: Date,
         default: Date.now

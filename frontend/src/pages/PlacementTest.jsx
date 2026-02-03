@@ -62,7 +62,7 @@ const PlacementTest = () => {
         try {
             const token = localStorage.getItem('token');
             const { data } = await axios.post('/api/tests/placement', 
-                { answers },
+                { answers, questions },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             setResult(data.data);

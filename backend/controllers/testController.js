@@ -2,40 +2,64 @@ const Test = require('../models/Test');
 const User = require('../models/User');
 const { generateJSON } = require("../config/gemini");
 
-// Generate placement test
+// Generate placement test with AI
 exports.generatePlacementTest = async (req, res) => {
     try {
-        const questions = [
-            {
-                question: "What ___ your name?",
-                options: ["is", "are", "am", "be"],
-                correctAnswer: 0
-            },
-            {
-                question: "I ___ from Turkey.",
-                options: ["am", "is", "are", "be"],
-                correctAnswer: 0
-            },
-            {
-                question: "She ___ to school every day.",
-                options: ["go", "goes", "going", "went"],
-                correctAnswer: 1
-            },
-            {
-                question: "We ___ watching TV now.",
-                options: ["is", "am", "are", "be"],
-                correctAnswer: 2
-            },
-            {
-                question: "I have ___ this book.",
-                options: ["read", "reading", "reads", "to read"],
-                correctAnswer: 0
+        // Random elements to ensure variety
+        const topics = ['daily routines', 'travel experiences', 'food and cooking', 'work and career', 'hobbies', 'family life', 'weather', 'sports', 'technology', 'health'];
+        const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+        const randomSeed = Math.floor(Math.random() * 10000);
+        
+        const prompt = `Generate 5 UNIQUE English grammar placement test questions.
+
+IMPORTANT: Create NEW and DIFFERENT questions every time! Topic hint: "${randomTopic}". Seed: ${randomSeed}
+
+For each question:
+1. Create a fill-in-the-blank sentence with ___
+2. Provide 4 possible answers
+3. Determine which answer is grammatically correct
+4. Explain WHY that answer is correct
+
+Return JSON array where each object has:
+- question: the sentence with ___
+- options: array of 4 choices
+- correctAnswer: the INDEX (0-3) of the correct answer
+- correctWord: the actual correct word
+- explanation: why this is correct
+
+Generate questions from A1 to B2 difficulty. Be creative - don't repeat common examples!`;
+
+        const systemPrompt = "You are an English grammar expert. Generate UNIQUE questions each time - never repeat the same sentences!";
+        
+        let questions = await generateJSON(prompt, systemPrompt);
+        
+        // Handle if response is wrapped in an object
+        if (questions.questions) {
+            questions = questions.questions;
+        }
+        
+        // Validate and fix if needed
+        if (!Array.isArray(questions) || questions.length === 0) {
+            throw new Error('Invalid response format');
+        }
+        
+        // Verify correctAnswer matches correctWord
+        questions = questions.map(q => {
+            if (q.correctWord && q.options) {
+                const wordIndex = q.options.findIndex(opt => 
+                    opt.toLowerCase().trim() === q.correctWord.toLowerCase().trim()
+                );
+                if (wordIndex !== -1 && wordIndex !== q.correctAnswer) {
+                    q.correctAnswer = wordIndex; // Fix the index
+                }
             }
-        ];
+            return q;
+        });
 
         res.json({ success: true, questions });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        console.error('Error generating placement test:', error);
+        res.status(500).json({ success: false, message: 'Error generating placement test. Please try again.' });
     }
 };
 
@@ -43,53 +67,78 @@ exports.generatePlacementTest = async (req, res) => {
 exports.generatePracticeTest = async (req, res) => {
     try {
         const { level, questionCount = 5 } = req.body;
-        const numQuestions = Math.min(Math.max(parseInt(questionCount) || 5, 1), 30); // Limit between 1-30
+        const numQuestions = Math.min(Math.max(parseInt(questionCount) || 5, 1), 30);
         
-        const prompt = `Create exactly ${numQuestions} multiple choice English grammar and vocabulary questions for ${level} level students.
+        // Random elements to ensure variety
+        const topics = ['daily routines', 'travel', 'food', 'work', 'hobbies', 'family', 'weather', 'sports', 'technology', 'health', 'education', 'entertainment'];
+        const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+        const randomSeed = Math.floor(Math.random() * 10000);
+        
+        const prompt = `Generate ${numQuestions} UNIQUE English grammar questions for ${level} level.
 
-Requirements:
-- Questions should test grammar, vocabulary, and sentence structure
-- Mix of fill-in-the-blank, choose the correct word, and sentence completion
-- Appropriate difficulty for ${level} CEFR level
-- Each question must have exactly 4 options
-- Questions should be varied and interesting
+IMPORTANT: Create NEW and DIFFERENT questions every time! Topic hint: "${randomTopic}". Seed: ${randomSeed}
 
-Return ONLY a JSON array with this exact format:
-[
-  {
-    "question": "Question text with blank ___",
-    "options": ["option1", "option2", "option3", "option4"],
-    "correctAnswer": 0
-  }
-]
+For each question:
+1. Create a fill-in-the-blank sentence with ___
+2. Provide 4 possible answers
+3. Determine which answer is grammatically correct
+4. Explain WHY that answer is correct
 
-IMPORTANT: Return exactly ${numQuestions} questions. The correctAnswer should be the index (0-3) of the correct option.`;
+Return JSON array where each object has:
+- question: the sentence with ___
+- options: array of 4 choices
+- correctAnswer: the INDEX (0-3) of the correct answer
+- correctWord: the actual correct word
+- explanation: grammar rule explanation
 
-        const systemPrompt = "You are an English teacher creating grammar tests. Return only valid JSON array.";
-        const questions = await generateJSON(prompt, systemPrompt);
+Be creative - don't use common textbook examples!`;
+
+        const systemPrompt = "You are an English grammar expert. Generate UNIQUE questions each time - never repeat!";
+        
+        let questions = await generateJSON(prompt, systemPrompt);
+        
+        // Handle if response is wrapped in an object
+        if (questions.questions) {
+            questions = questions.questions;
+        }
+        
+        // Validate response
+        if (!Array.isArray(questions) || questions.length === 0) {
+            throw new Error('Invalid response format');
+        }
+        
+        // Verify correctAnswer matches correctWord
+        questions = questions.map(q => {
+            if (q.correctWord && q.options) {
+                const wordIndex = q.options.findIndex(opt => 
+                    opt.toLowerCase().trim() === q.correctWord.toLowerCase().trim()
+                );
+                if (wordIndex !== -1 && wordIndex !== q.correctAnswer) {
+                    q.correctAnswer = wordIndex; // Fix the index
+                }
+            }
+            return q;
+        });
 
         res.json({ success: true, questions });
     } catch (error) {
         console.error('Error generating practice test:', error);
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: 'Error generating test. Please try again.' });
     }
 };
 
 // Submit placement test
 exports.submitPlacementTest = async (req, res) => {
     try {
-        const { answers } = req.body;
-        const questions = [
-            { correctAnswer: 0 },
-            { correctAnswer: 0 },
-            { correctAnswer: 1 },
-            { correctAnswer: 2 },
-            { correctAnswer: 0 }
-        ];
+        const { answers, questions } = req.body;
+        
+        if (!questions || !Array.isArray(questions) || questions.length === 0) {
+            return res.status(400).json({ success: false, message: 'Questions are required' });
+        }
 
         let score = 0;
         answers.forEach((answer, index) => {
-            if (answer === questions[index].correctAnswer) score++;
+            if (questions[index] && answer === questions[index].correctAnswer) score++;
         });
 
         const percentage = (score / questions.length) * 100;
@@ -109,7 +158,7 @@ exports.submitPlacementTest = async (req, res) => {
             user: req.user.id,
             type: 'placement',
             questions: questions.map((q, i) => ({
-                question: `Question ${i + 1}`,
+                question: q.question || `Question ${i + 1}`,
                 correctAnswer: q.correctAnswer,
                 userAnswer: answers[i],
                 isCorrect: answers[i] === q.correctAnswer

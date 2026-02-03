@@ -44,7 +44,7 @@ const LandingPage = () => {
                         <BookOpen className="h-6 w-6 text-pink-600 dark:text-pink-400" />
                     </div>
                     <h3 className="text-xl font-bold mb-2 text-gray-900 dark:text-white">Adaptive Levels</h3>
-                    <p className="text-gray-600 dark:text-gray-400">From A1 to C1, content adjusts to your specific CEFR level to ensure optimal learning.</p>
+                    <p className="text-gray-600 dark:text-gray-400">From A1 to C2, content adjusts to your specific CEFR level to ensure optimal learning.</p>
                 </div>
                 <div className="card hover-lift group">
                     <div className="icon-container-orange w-fit mb-4 group-hover:scale-110 transition-transform">
@@ -63,7 +63,7 @@ const LandingPage = () => {
                         <div className="text-indigo-100 text-sm">Content Types</div>
                     </div>
                     <div className="card-gradient-2 text-center hover-lift">
-                        <div className="text-3xl font-bold mb-1">A1-C1</div>
+                        <div className="text-3xl font-bold mb-1">A1-C2</div>
                         <div className="text-pink-100 text-sm">CEFR Levels</div>
                     </div>
                     <div className="card-gradient-3 text-center hover-lift">

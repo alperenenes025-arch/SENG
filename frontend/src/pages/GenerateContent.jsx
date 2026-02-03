@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { Download, Loader2 } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
 
 const GenerateContent = () => {
     const { user } = useAuth();
@@ -9,7 +10,8 @@ const GenerateContent = () => {
         topic: '',
         type: 'Article',
         level: user.languageLevel || 'B1',
-        language: 'English'
+        language: 'English',
+        keywords: ''
     });
     const [generatedContent, setGeneratedContent] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -119,6 +121,18 @@ const GenerateContent = () => {
                                 </select>
                             </div>
 
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Additional Instructions (Optional)</label>
+                                <textarea
+                                    name="keywords"
+                                    value={formData.keywords}
+                                    onChange={handleChange}
+                                    placeholder="e.g. Focus on vocabulary, include examples, make it funny, add quiz questions..."
+                                    rows="3"
+                                    className="w-full px-4 py-3 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 bg-white dark:bg-gray-700/50 text-gray-900 dark:text-white placeholder-gray-400 transition-all resize-none"
+                                />
+                            </div>
+
                             <button
                                 type="submit"
                                 disabled={loading}
@@ -152,8 +166,8 @@ const GenerateContent = () => {
                                     </button>
                                 </div>
 
-                                <div className="prose max-w-none text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line">
-                                    {generatedContent.body}
+                                <div className="prose prose-indigo dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 leading-relaxed">
+                                    <ReactMarkdown>{generatedContent.body}</ReactMarkdown>
                                 </div>
                             </div>
                             <div className="bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-900/20 dark:to-purple-900/20 px-8 py-4 border-t border-gray-100 dark:border-gray-700 text-sm flex justify-between">
