@@ -403,15 +403,17 @@ const DailyChallenge = () => {
     // Day completed screen
     if (dayCompleted) {
         const score = calculateScore();
+        const canContinue = score >= 50; // Must have at least 50% to continue
+        
         return (
             <div className="max-w-2xl mx-auto text-center py-12">
-                <div className="card bg-gradient-to-br from-yellow-500/10 to-orange-500/10 border-yellow-200 dark:border-yellow-800/50">
+                <div className={`card bg-gradient-to-br ${canContinue ? 'from-yellow-500/10 to-orange-500/10 border-yellow-200 dark:border-yellow-800/50' : 'from-red-500/10 to-orange-500/10 border-red-200 dark:border-red-800/50'}`}>
                     <div className="mb-6">
-                        <div className="w-24 h-24 mx-auto bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center mb-4">
-                            <Trophy className="h-12 w-12 text-white" />
+                        <div className={`w-24 h-24 mx-auto bg-gradient-to-br ${canContinue ? 'from-yellow-400 to-orange-500' : 'from-red-400 to-orange-500'} rounded-full flex items-center justify-center mb-4`}>
+                            {canContinue ? <Trophy className="h-12 w-12 text-white" /> : <AlertCircle className="h-12 w-12 text-white" />}
                         </div>
                         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                            Day {currentDay} Complete! 🎉
+                            {canContinue ? `Day ${currentDay} Complete! 🎉` : `Day ${currentDay} - Keep Practicing!`}
                         </h1>
                         <p className="text-gray-600 dark:text-gray-400">
                             Level: <span className="font-bold text-indigo-600">{getDayLevel(currentDay)}</span>
@@ -419,12 +421,24 @@ const DailyChallenge = () => {
                     </div>
 
                     <div className="mb-8">
-                        <div className="text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-500 to-emerald-600 mb-2">
+                        <div className={`text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r ${canContinue ? 'from-green-500 to-emerald-600' : 'from-red-500 to-orange-500'} mb-2`}>
                             {score}%
                         </div>
                         <p className="text-gray-600 dark:text-gray-400">
                             {stepResults.filter(r => r.correct).length} of {steps.length} exercises correct
                         </p>
+                        
+                        {/* Warning message if score is below 50% */}
+                        {!canContinue && (
+                            <div className="mt-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
+                                <p className="text-red-600 dark:text-red-400 font-medium">
+                                    ⚠️ You need at least 50% to continue to the next day.
+                                </p>
+                                <p className="text-sm text-red-500 dark:text-red-400 mt-1">
+                                    Please retry and practice more to improve your score!
+                                </p>
+                            </div>
+                        )}
                     </div>
 
                     <div className="grid grid-cols-5 gap-2 mb-8">
@@ -445,13 +459,35 @@ const DailyChallenge = () => {
                         })}
                     </div>
 
-                    <div className="flex gap-4 justify-center">
+                    <div className="flex flex-col sm:flex-row gap-3 justify-center">
                         <button onClick={() => navigate('/dashboard')} className="btn-secondary">
                             Back to Dashboard
                         </button>
-                        <button onClick={nextDay} className="btn-primary inline-flex items-center gap-2">
-                            Continue to Day {currentDay + 1} <ArrowRight className="h-4 w-4" />
+                        <button 
+                            onClick={() => {
+                                // Reset all states to retry the same day
+                                setCurrentStep(0);
+                                setDayCompleted(false);
+                                setStepResults([]);
+                                setDragDropAnswer([]);
+                                setTestAnswer(null);
+                                setWritingText('');
+                                setWritingFeedback(null);
+                                setReadingAnswer(null);
+                                setSpeakingResult(null);
+                                setSpokenText('');
+                                // Reload fresh questions
+                                loadDailyChallenge();
+                            }} 
+                            className={`btn-secondary inline-flex items-center gap-2 ${canContinue ? 'border-amber-500 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20' : 'border-red-500 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 animate-pulse'}`}
+                        >
+                            <RotateCcw className="h-4 w-4" /> {canContinue ? `Retry Day ${currentDay}` : `Retry Day ${currentDay} (Required)`}
                         </button>
+                        {canContinue && (
+                            <button onClick={nextDay} className="btn-primary inline-flex items-center gap-2">
+                                Continue to Day {currentDay + 1} <ArrowRight className="h-4 w-4" />
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
@@ -515,6 +551,11 @@ const DailyChallenge = () => {
                 {/* Step 1: Vocabulary */}
                 {currentStep === 0 && dailyData?.vocabulary && (
                     <div>
+                        {dailyData.vocabulary.hint && (
+                            <p className="text-sm text-indigo-600 dark:text-indigo-400 mb-2 italic">
+                                💡 Hint: {dailyData.vocabulary.hint}
+                            </p>
+                        )}
                         <p className="text-lg mb-6 text-gray-700 dark:text-gray-300">
                             {dailyData.vocabulary.sentence}
                         </p>
@@ -529,19 +570,43 @@ const DailyChallenge = () => {
                                             ? index === dailyData.vocabulary.correctIndex
                                                 ? 'border-green-500 bg-green-50 dark:bg-green-900/30 text-green-700'
                                                 : 'border-red-500 bg-red-50 dark:bg-red-900/30 text-red-700'
-                                            : 'border-gray-200 dark:border-gray-600 hover:border-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20'
+                                            : dragDropAnswer.length > 0 && index === dailyData.vocabulary.correctIndex
+                                                ? 'border-green-500 bg-green-50 dark:bg-green-900/30 text-green-700'
+                                                : 'border-gray-200 dark:border-gray-600 hover:border-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20'
                                     }`}
                                 >
                                     {word}
                                 </button>
                             ))}
                         </div>
+                        {/* Show explanation after answering */}
+                        {dragDropAnswer.length > 0 && dailyData.vocabulary.explanation && (
+                            <div className={`mt-4 p-4 rounded-xl ${
+                                dragDropAnswer[0] === dailyData.vocabulary.correctIndex
+                                    ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'
+                                    : 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800'
+                            }`}>
+                                <p className="text-sm font-semibold mb-1 flex items-center gap-2">
+                                    {dragDropAnswer[0] === dailyData.vocabulary.correctIndex 
+                                        ? <><CheckCircle className="h-4 w-4 text-green-500" /> Correct!</>
+                                        : <><AlertCircle className="h-4 w-4 text-amber-500" /> The correct answer is: <span className="text-green-600">{dailyData.vocabulary.correctWord || dailyData.vocabulary.words[dailyData.vocabulary.correctIndex]}</span></>}
+                                </p>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                    📚 {dailyData.vocabulary.explanation}
+                                </p>
+                            </div>
+                        )}
                     </div>
                 )}
 
                 {/* Step 2: Grammar Quiz */}
                 {currentStep === 1 && dailyData?.grammar && (
                     <div>
+                        {dailyData.grammar.grammarRule && (
+                            <p className="text-sm text-green-600 dark:text-green-400 mb-2 italic">
+                                📝 Topic: {dailyData.grammar.grammarRule}
+                            </p>
+                        )}
                         <p className="text-lg mb-6 text-gray-700 dark:text-gray-300">
                             {dailyData.grammar.question}
                         </p>
@@ -565,6 +630,23 @@ const DailyChallenge = () => {
                                 </button>
                             ))}
                         </div>
+                        {/* Show explanation after answering */}
+                        {testAnswer !== null && dailyData.grammar.explanation && (
+                            <div className={`mt-4 p-4 rounded-xl ${
+                                testAnswer === dailyData.grammar.correctAnswer
+                                    ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'
+                                    : 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800'
+                            }`}>
+                                <p className="text-sm font-semibold mb-1 flex items-center gap-2">
+                                    {testAnswer === dailyData.grammar.correctAnswer 
+                                        ? <><CheckCircle className="h-4 w-4 text-green-500" /> Correct!</>
+                                        : <><AlertCircle className="h-4 w-4 text-amber-500" /> The correct answer is: <span className="text-green-600">{dailyData.grammar.correctWord || dailyData.grammar.options[dailyData.grammar.correctAnswer]}</span></>}
+                                </p>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                    📖 {dailyData.grammar.explanation}
+                                </p>
+                            </div>
+                        )}
                     </div>
                 )}
 
@@ -692,6 +774,23 @@ const DailyChallenge = () => {
                                 </button>
                             ))}
                         </div>
+                        {/* Show explanation after answering */}
+                        {readingAnswer !== null && dailyData.reading.explanation && (
+                            <div className={`mt-4 p-4 rounded-xl ${
+                                readingAnswer === dailyData.reading.correctAnswer
+                                    ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'
+                                    : 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800'
+                            }`}>
+                                <p className="text-sm font-semibold mb-1 flex items-center gap-2">
+                                    {readingAnswer === dailyData.reading.correctAnswer 
+                                        ? <><CheckCircle className="h-4 w-4 text-green-500" /> Correct!</>
+                                        : <><AlertCircle className="h-4 w-4 text-amber-500" /> The correct answer is: <span className="text-green-600">{dailyData.reading.correctWord || dailyData.reading.options[dailyData.reading.correctAnswer]}</span></>}
+                                </p>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                    📖 {dailyData.reading.explanation}
+                                </p>
+                            </div>
+                        )}
                     </div>
                 )}
 
@@ -800,7 +899,41 @@ const DailyChallenge = () => {
                                         {speakingResult.encouragement}
                                     </p>
                                 )}
+
+                                {/* Retry button for speaking when wrong */}
+                                {!speakingResult.isCorrect && (
+                                    <button
+                                        onClick={() => {
+                                            setSpeakingResult(null);
+                                            setSpokenText('');
+                                            // Remove the speaking result from stepResults to allow retry
+                                            setStepResults(prev => prev.filter(r => r.step !== 'speaking'));
+                                        }}
+                                        className="mt-4 w-full py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+                                    >
+                                        <RotateCcw className="h-4 w-4" /> Try Again
+                                    </button>
+                                )}
                             </div>
+                        )}
+
+                        {/* Show pronunciation tips from API */}
+                        {dailyData.speaking.pronunciationTips && dailyData.speaking.pronunciationTips.length > 0 && !speakingResult && (
+                            <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
+                                <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 mb-1">💡 Pronunciation Tips:</p>
+                                <ul className="text-xs text-blue-600 dark:text-blue-400 list-disc list-inside">
+                                    {dailyData.speaking.pronunciationTips.map((tip, i) => (
+                                        <li key={i}>{tip}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+
+                        {/* Example sentence */}
+                        {dailyData.speaking.exampleSentence && !speakingResult && (
+                            <p className="mt-3 text-sm text-gray-500 dark:text-gray-400 italic">
+                                Example: "{dailyData.speaking.exampleSentence}"
+                            </p>
                         )}
                     </div>
                 )}

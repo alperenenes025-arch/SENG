@@ -17,63 +17,82 @@ exports.generateDailyChallenge = async (req, res) => {
 
         const prompt = `Generate a UNIQUE daily English learning challenge for ${level} level (Day ${day}).
 
-IMPORTANT: Create NEW and DIFFERENT content every time! Seed: ${randomSeed}
+IMPORTANT: 
+- Create NEW and DIFFERENT content every time! Seed: ${randomSeed}
+- Make questions LOGICAL and SENSIBLE - no ridiculous or confusing options
+- All wrong options must be plausible but clearly incorrect
+- Explanations are REQUIRED for every question
+
+Level Guidelines:
+- A1: Very basic vocabulary, simple present tense, common words
+- A2: Past simple, present continuous, everyday topics
+- B1: Present perfect, conditionals, more abstract topics
+- B2: Advanced grammar, idioms, complex sentences
+- C1/C2: Sophisticated vocabulary, nuanced meanings
 
 Generate these 5 exercises:
 
-1. VOCABULARY (topic: ${randomVocab}): A sentence with a missing word.
+1. VOCABULARY (topic: ${randomVocab}): A sentence with a missing word. Make sure:
+   - The correct answer fits grammatically AND semantically
+   - Wrong options are the same part of speech but don't make sense
+   - Include a helpful explanation
 
-2. GRAMMAR: A sentence testing verb tenses - determine the correct form.
+2. GRAMMAR: A sentence testing grammar rules. Make sure:
+   - The question tests ONE clear grammar rule
+   - Wrong options are common mistakes students make
+   - Explanation clearly states the grammar rule
 
 3. WRITING: A creative prompt for one sentence.
 
-4. READING (topic: ${randomReading}): A short paragraph with a comprehension question.
+4. READING (topic: ${randomReading}): A short paragraph with a comprehension question. Make sure:
+   - The answer is clearly stated in the text
+   - Wrong options are NOT mentioned or contradicted by the text
+   - Include explanation referencing the text
 
-5. SPEAKING: A word with phonetic pronunciation.
-
-For each multiple choice question, include:
-- The correct answer word
-- The index where it appears in the options
-- An explanation of why it's correct
+5. SPEAKING: A word appropriate for ${level} level with phonetic pronunciation.
 
 Return JSON:
 {
     "vocabulary": {
-        "sentence": "The ___ flew across the sky.",
+        "sentence": "The ___ flew gracefully across the blue sky.",
         "words": ["eagle", "table", "phone", "chair"],
         "correctIndex": 0,
         "correctWord": "eagle",
-        "explanation": "An eagle is a bird that can fly.",
-        "hint": "A large bird"
+        "explanation": "An eagle is a large bird that can fly. Tables, phones, and chairs are objects that cannot fly.",
+        "hint": "Think about what can fly"
     },
     "grammar": {
         "question": "She ___ to work every day.",
         "options": ["go", "goes", "going", "went"],
         "correctAnswer": 1,
         "correctWord": "goes",
-        "explanation": "'She' is third person singular, requires 'goes' in present simple."
+        "explanation": "With third person singular (she/he/it), we add 's' to verbs in present simple. 'She goes' is correct because 'every day' indicates a routine (present simple).",
+        "grammarRule": "Present Simple - Third Person Singular"
     },
     "writing": {
-        "prompt": "Describe your favorite place.",
-        "topic": "personal"
+        "prompt": "Describe your favorite place in one or two sentences.",
+        "topic": "personal",
+        "tips": ["Use descriptive adjectives", "Explain why you like it"]
     },
     "reading": {
-        "title": "Amazing Fact",
-        "text": "Short interesting paragraph here.",
-        "question": "Question about the text?",
-        "options": ["A", "B", "C", "D"],
-        "correctAnswer": 0,
-        "correctWord": "A",
-        "explanation": "The text states..."
+        "title": "The Amazing Dolphin",
+        "text": "Dolphins are intelligent mammals that live in the ocean. They breathe air and must come to the surface regularly. Dolphins communicate with each other using clicks and whistles.",
+        "question": "How do dolphins communicate?",
+        "options": ["By singing songs", "Using clicks and whistles", "By changing colors", "Through telepathy"],
+        "correctAnswer": 1,
+        "correctWord": "Using clicks and whistles",
+        "explanation": "The text clearly states: 'Dolphins communicate with each other using clicks and whistles.' The other options are not mentioned in the passage."
     },
     "speaking": {
         "word": "beautiful",
         "phonetic": "/ˈbjuːtɪfl/",
-        "meaning": "pleasing to look at"
+        "meaning": "pleasing to look at; attractive",
+        "exampleSentence": "The sunset was beautiful.",
+        "pronunciationTips": ["Stress is on the first syllable: BEAU-ti-ful", "The 'eau' sounds like 'yoo'"]
     }
 }
 
-Be creative! Don't repeat common examples!`;
+Be creative and educational! Every question must have a clear, logical answer!`;
 
         let result;
         try {
