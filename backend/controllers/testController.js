@@ -5,14 +5,20 @@ const { generateJSON } = require("../config/gemini");
 // Generate placement test with AI
 exports.generatePlacementTest = async (req, res) => {
     try {
-        // Random elements to ensure variety
-        const topics = ['daily routines', 'travel experiences', 'food and cooking', 'work and career', 'hobbies', 'family life', 'weather', 'sports', 'technology', 'health'];
-        const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+        // Get user's interests for personalized content
+        const user = await User.findById(req.user.id).select('interests');
+        const defaultTopics = ['daily routines', 'travel experiences', 'food and cooking', 'work and career', 'hobbies', 'family life', 'weather', 'sports', 'technology', 'health'];
+        const userInterests = user?.interests?.length > 0 ? user.interests : defaultTopics;
+        const topicsString = userInterests.join(', ');
         const randomSeed = Math.floor(Math.random() * 10000);
         
         const prompt = `Generate 5 UNIQUE English grammar placement test questions.
 
-IMPORTANT: Create NEW and DIFFERENT questions every time! Topic hint: "${randomTopic}". Seed: ${randomSeed}
+IMPORTANT RULES:
+1. Create NEW and DIFFERENT questions every time! Seed: ${randomSeed}
+2. Each question MUST be about a DIFFERENT topic from: ${topicsString}
+3. NO duplicate or similar sentences - each must be completely unique
+4. Vary the grammar structures (tenses, modals, articles, prepositions)
 
 For each question:
 1. Create a fill-in-the-blank sentence with ___
@@ -26,6 +32,7 @@ Return JSON array where each object has:
 - correctAnswer: the INDEX (0-3) of the correct answer
 - correctWord: the actual correct word
 - explanation: why this is correct
+- topic: which topic this question is about
 
 Generate questions from A1 to B2 difficulty. Be creative - don't repeat common examples!`;
 
@@ -69,14 +76,20 @@ exports.generatePracticeTest = async (req, res) => {
         const { level, questionCount = 5 } = req.body;
         const numQuestions = Math.min(Math.max(parseInt(questionCount) || 5, 1), 30);
         
-        // Random elements to ensure variety
-        const topics = ['daily routines', 'travel', 'food', 'work', 'hobbies', 'family', 'weather', 'sports', 'technology', 'health', 'education', 'entertainment'];
-        const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+        // Get user's interests for personalized content
+        const user = await User.findById(req.user.id).select('interests');
+        const defaultTopics = ['daily routines', 'travel', 'food', 'work', 'hobbies', 'family', 'weather', 'sports', 'technology', 'health', 'education', 'entertainment'];
+        const userInterests = user?.interests?.length > 0 ? user.interests : defaultTopics;
+        const topicsString = userInterests.join(', ');
         const randomSeed = Math.floor(Math.random() * 10000);
         
         const prompt = `Generate ${numQuestions} UNIQUE English grammar questions for ${level} level.
 
-IMPORTANT: Create NEW and DIFFERENT questions every time! Topic hint: "${randomTopic}". Seed: ${randomSeed}
+IMPORTANT RULES:
+1. Create NEW and DIFFERENT questions every time! Seed: ${randomSeed}
+2. Use these topics (distribute across questions): ${topicsString}
+3. NO duplicate or similar sentences - each must be completely unique
+4. Vary the grammar structures across questions
 
 For each question:
 1. Create a fill-in-the-blank sentence with ___
@@ -90,6 +103,7 @@ Return JSON array where each object has:
 - correctAnswer: the INDEX (0-3) of the correct answer
 - correctWord: the actual correct word
 - explanation: grammar rule explanation
+- topic: which topic this question is about
 
 Be creative - don't use common textbook examples!`;
 
@@ -159,9 +173,12 @@ exports.submitPlacementTest = async (req, res) => {
             type: 'placement',
             questions: questions.map((q, i) => ({
                 question: q.question || `Question ${i + 1}`,
+                options: q.options || [],
                 correctAnswer: q.correctAnswer,
+                correctWord: q.correctWord || '',
                 userAnswer: answers[i],
-                isCorrect: answers[i] === q.correctAnswer
+                isCorrect: answers[i] === q.correctAnswer,
+                explanation: q.explanation || ''
             })),
             score,
             totalQuestions: questions.length,

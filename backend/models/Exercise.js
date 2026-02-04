@@ -17,13 +17,34 @@ const ExerciseSchema = new mongoose.Schema({
             position: Number,
             correctAnswer: String,
             userAnswer: String,
-            isCorrect: Boolean
+            isCorrect: Boolean,
+            explanation: String
         }],
         words: [String],
         results: [{
             exerciseIndex: Number,
             score: Number,
-            totalBlanks: Number
+            totalBlanks: Number,
+            text: String,
+            topic: String,
+            answers: [String],
+            blanks: [{
+                position: Number,
+                correctAnswer: String,
+                userAnswer: String,
+                isCorrect: Boolean,
+                explanation: String
+            }]
+        }],
+        exercises: [{
+            text: String,
+            topic: String,
+            blanks: [{
+                position: Number,
+                correctAnswer: String,
+                explanation: String
+            }],
+            words: [String]
         }]
     },
     score: {

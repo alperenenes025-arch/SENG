@@ -7,46 +7,29 @@ exports.generateDragDropExercise = async (req, res) => {
     try {
         const { level } = req.body;
         
-        // Random topics to ensure variety
-        const topics = ['daily life', 'travel', 'food', 'work', 'hobbies', 'family', 'weather', 'sports', 'music', 'animals', 'technology', 'health', 'education', 'shopping', 'nature'];
-        const randomTopic = topics[Math.floor(Math.random() * topics.length)];
+        // Get user's interests for personalized content
+        const user = await User.findById(req.user.id).select('interests');
+        const defaultTopics = ['daily life', 'travel', 'food', 'work', 'hobbies', 'family', 'weather', 'sports', 'music', 'animals', 'technology', 'health', 'education', 'shopping', 'nature'];
+        const userInterests = user?.interests?.length > 0 ? user.interests : defaultTopics;
+        // Use all interests in the prompt
+        const topicsString = userInterests.join(', ');
         const randomSeed = Math.floor(Math.random() * 10000);
         
-        const prompt = `Generate 5 UNIQUE English fill-in-the-blank exercises for ${level} CEFR level.
+        const prompt = `Generate 5 English fill-in-the-blank exercises for ${level} CEFR level.
+Topics to use (mix them across exercises): ${topicsString}
+Seed: ${randomSeed}
 
-IMPORTANT: Generate NEW and DIFFERENT exercises every time. Use topic: "${randomTopic}" for inspiration. Random seed: ${randomSeed}
+IMPORTANT RULES:
+1. Each exercise MUST be about a DIFFERENT topic from the list above
+2. NO duplicate or similar sentences - each must be completely unique
+3. Vary the grammar structures across exercises
 
-For each exercise:
-1. Create a sentence with exactly 2 blanks marked as ___
-2. Determine the grammatically correct word for each blank
-3. Explain WHY each answer is correct
-4. Provide 6 word options (including the 2 correct answers)
+Each exercise: sentence with 2 blanks (___), correct words, explanations, 6 word options.
 
-TRY NOT TO use these examples:
-- "I am a student" 
-- "My name is John"
-- Create completely original sentences!
+Level: A1=basic "to be", A2=past/continuous, B1=perfect/conditionals, B2=advanced conditionals, C1=subjunctive
 
-Level guidelines:
-- A1: Basic verb "to be", simple present tense
-- A2: Past simple, present continuous
-- B1: Present perfect, conditionals
-- B2: Advanced conditionals, modal verbs
-- C1: Subjunctive, inversion
-
-Return JSON:
-{
-  "exercises": [
-    {
-      "text": "sentence with ___ blanks ___",
-      "blanks": [
-        { "position": 0, "correctAnswer": "word", "explanation": "reason" },
-        { "position": 1, "correctAnswer": "word", "explanation": "reason" }
-      ],
-      "words": ["word1", "word2", "word3", "word4", "word5", "word6"]
-    }
-  ]
-}`;
+JSON format:
+{"exercises":[{"text":"I ___ a ___ student.","blanks":[{"position":0,"correctAnswer":"am","explanation":"verb to be"},{"position":1,"correctAnswer":"good","explanation":"adjective"}],"words":["am","is","good","bad","student","teacher"],"topic":"education"}]}`;
 
         const systemPrompt = "You are an English grammar expert. Generate UNIQUE exercises each time - never repeat the same sentences. Be creative!";
         
@@ -71,14 +54,15 @@ Return JSON:
 // Submit all exercises for a level
 exports.submitExercise = async (req, res) => {
     try {
-        const { type, results, level, totalScore, totalItems } = req.body;
+        const { type, results, level, totalScore, totalItems, exercises } = req.body;
         
-        // Save to exercise history
+        // Save to exercise history with full details
         const exercise = await Exercise.create({
             user: req.user.id,
             type: type || 'click-fill',
             content: {
-                results: results
+                results: results,
+                exercises: exercises // Save the full exercise data for review
             },
             score: totalScore,
             totalItems: totalItems,

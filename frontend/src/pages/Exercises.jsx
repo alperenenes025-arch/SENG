@@ -180,7 +180,23 @@ const Exercises = () => {
                 results: updatedResults.map(r => ({
                     exerciseIndex: r.exerciseIndex,
                     score: r.score,
-                    totalBlanks: r.totalBlanks
+                    totalBlanks: r.totalBlanks,
+                    answers: r.answers,
+                    text: r.exercise?.text,
+                    blanks: r.exercise?.blanks?.map((b, i) => ({
+                        position: b.position,
+                        correctAnswer: b.correctAnswer,
+                        userAnswer: r.answers[i],
+                        isCorrect: r.answers[i] === b.correctAnswer,
+                        explanation: b.explanation
+                    })),
+                    topic: r.exercise?.topic
+                })),
+                exercises: allExercises.map(ex => ({
+                    text: ex.text,
+                    blanks: ex.blanks,
+                    words: ex.words,
+                    topic: ex.topic
                 })),
                 level: currentLevel,
                 totalScore,
@@ -306,7 +322,7 @@ const Exercises = () => {
                             {totalScore} / {totalItems} correct answers
                         </p>
                         {earnedPoints > 0 && (
-                            <div className="mt-4 flex items-center justify-center gap-2 bg-white/20 rounded-lg py-2 px-4 inline-flex">
+                            <div className="mt-4 inline-flex items-center justify-center gap-2 bg-white/20 rounded-lg py-2 px-4">
                                 <Star className="h-5 w-5 text-yellow-300" />
                                 <span className="font-semibold">+{earnedPoints} points earned!</span>
                             </div>

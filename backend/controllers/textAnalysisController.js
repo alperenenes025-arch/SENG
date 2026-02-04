@@ -1,4 +1,5 @@
 const TextAnalysis = require('../models/TextAnalysis');
+const SpeakingPractice = require('../models/SpeakingPractice');
 const { generateContent, generateJSON } = require("../config/gemini");
 
 // Analyze text with AI
@@ -10,57 +11,68 @@ exports.analyzeText = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Text is required' });
         }
         
-        const prompt = `Analyze this English text for grammar errors and provide corrections:
+        const prompt = `You are a STRICT English grammar and writing quality checker. Analyze this text:
 "${text}"
 
-SCORING RULES:
-- If the sentence is grammatically correct with no errors, overallScore MUST be 100
-- Deduct points only for actual grammar mistakes, spelling errors, or incorrect word usage
-- Minor stylistic preferences should NOT reduce the score
+YOU MUST BE STRICT. Check for:
+1. Is it a complete, meaningful sentence?
+2. Grammar errors (verb tenses, articles, prepositions, word order)
+3. Spelling errors
+4. Punctuation and capitalization
+5. Does it make logical sense?
 
-Return ONLY a JSON object with this format:
+SCORING :
+- Perfect sentence with no errors = 90-100%
+- Minor errors (capitalization, punctuation) = 70-89%
+- Grammar errors = 40-69%
+- Multiple errors or incomplete sentence = 20-39%
+- Gibberish, nonsense, or non-English = 0-19%
+
+
+
+RETURN ONLY THIS JSON FORMAT:
 {
   "analysis": [
     {
-      "sentence": "sentence text",
-      "isCorrect": true/false,
+      "sentence": "the analyzed text",
+      "isCorrect": false,
+      "errorType": "grammar/spelling/punctuation/incomplete/nonsense",
       "corrections": [
         {
           "original": "wrong part",
-          "corrected": "correct version",
-          "explanation": "why it's wrong"
+          "corrected": "correct version", 
+          "explanation": "detailed explanation of the error"
         }
       ]
     }
   ],
-  "overallScore": 100
-}
-
-If there are no grammar errors, return overallScore: 100 and isCorrect: true with empty corrections array.`;
+  "overallScore": 35,
+  "feedback": "Overall assessment of the text quality and main issues found",
+  "suggestions": ["tip 1 for improvement", "tip 2 for improvement"]
+} `;
 
         let analysisResult;
         
         try {
-            analysisResult = await generateJSON(prompt, "You are an English grammar checker. Return only valid JSON. Give 100% score if the text is grammatically correct.");
+            analysisResult = await generateJSON(prompt, "You are an English grammar checker. Return only valid JSON. Score accurately based on the text quality.");
         } catch (apiError) {
             console.error('Groq API Error:', apiError.message);
             throw new Error("Failed to analyze text. Please try again.");
         }
 
-        // Ensure score is 100 if all sentences are correct
-        const allCorrect = analysisResult.analysis?.every(a => a.isCorrect === true && (!a.corrections || a.corrections.length === 0));
-        if (allCorrect) {
-            analysisResult.overallScore = 100;
-        }
+        // Trust the AI's score completely - no manual overrides
+        const calculatedScore = analysisResult.overallScore || 50;
 
         const textAnalysis = await TextAnalysis.create({
             user: req.user.id,
             originalText: text,
             analysis: analysisResult.analysis || [],
-            overallScore: analysisResult.overallScore || 100
+            overallScore: calculatedScore,
+            feedback: analysisResult.feedback || '',
+            suggestions: analysisResult.suggestions || []
         });
 
-        res.json({ success: true, data: textAnalysis });
+        res.json({ success: true, data: { ...textAnalysis.toObject(), overallScore: calculatedScore, suggestions: analysisResult.suggestions || [] } });
     } catch (error) {
         console.error('Text Analysis Error:', error);
         res.status(500).json({ success: false, message: error.message });
@@ -346,9 +358,33 @@ Return ONLY this JSON:
             throw new Error("Failed to evaluate speaking. Please try again.");
         }
 
+        // Save speaking practice to database
+        await SpeakingPractice.create({
+            user: req.user.id,
+            word: targetWord,
+            phonetic: phonetic || '',
+            spokenText,
+            isCorrect: result.isCorrect,
+            accuracy: result.accuracy,
+            feedback: result.feedback || '',
+            category: req.body.category || 'random'
+        });
+
         res.json({ success: true, data: result });
     } catch (error) {
         console.error("Speaking evaluation error:", error);
+        res.status(500).json({ success: false, message: error.message });
+    }
+};
+
+// Get speaking practice history
+exports.getSpeakingHistory = async (req, res) => {
+    try {
+        const history = await SpeakingPractice.find({ user: req.user.id })
+            .sort({ createdAt: -1 })
+            .limit(50);
+        res.json({ success: true, data: history });
+    } catch (error) {
         res.status(500).json({ success: false, message: error.message });
     }
 };

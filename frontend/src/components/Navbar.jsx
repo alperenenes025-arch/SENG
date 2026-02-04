@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -10,6 +10,7 @@ const Navbar = () => {
     const { theme, toggleTheme } = useTheme();
     const { t, language, changeLanguage } = useLanguage();
     const navigate = useNavigate();
+    const location = useLocation();
     const [isOpen, setIsOpen] = useState(false);
     const [showProfileDropdown, setShowProfileDropdown] = useState(false);
     const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
@@ -18,6 +19,9 @@ const Navbar = () => {
         logout();
         navigate('/');
     };
+
+    // Check if current path matches
+    const isActive = (path) => location.pathname === path;
 
     return (
         <nav className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-lg shadow-lg sticky top-0 z-50 transition-all border-b border-gray-100 dark:border-gray-800">
@@ -36,25 +40,25 @@ const Navbar = () => {
                     <div className="hidden md:flex items-center space-x-4">
                         {user ? (
                             <>
-                                <Link to="/dashboard" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-indigo-500/10 hover:to-purple-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('dashboard')}</Link>
-                                <Link to="/daily-challenge" className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-3 py-2 rounded-lg text-sm font-medium hover:shadow-lg hover:shadow-indigo-500/25 transition-all flex items-center gap-1">
+                                <Link to="/dashboard" className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${isActive('/dashboard') ? 'bg-gradient-to-r from-indigo-500/20 to-purple-500/20 text-indigo-600 dark:text-indigo-400' : 'text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-indigo-500/10 hover:to-purple-500/10 hover:text-indigo-600 dark:hover:text-indigo-400'}`}>{t('dashboard')}</Link>
+                                <Link to="/daily-challenge" className={`px-3 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-1 ${isActive('/daily-challenge') ? 'bg-gradient-to-r from-violet-500/20 to-fuchsia-500/20 text-violet-600 dark:text-violet-400' : 'text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-violet-500/10 hover:to-fuchsia-500/10 hover:text-violet-600 dark:hover:text-violet-400'}`}>
                                     <Calendar className="h-4 w-4" />
                                     Daily
                                 </Link>
-                                <Link to="/generate" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-blue-500/10 hover:to-cyan-500/10 hover:text-blue-600 dark:hover:text-blue-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('generate')}</Link>
-                                <Link to="/tests" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-green-500/10 hover:to-emerald-500/10 hover:text-green-600 dark:hover:text-green-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('tests')}</Link>
-                                <Link to="/exercises" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-orange-500/10 hover:to-red-500/10 hover:text-orange-600 dark:hover:text-orange-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('exercises')}</Link>
-                                <Link to="/speaking" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-cyan-500/10 hover:to-blue-500/10 hover:text-cyan-600 dark:hover:text-cyan-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('speaking')}</Link>
-                                <Link to="/text-analysis" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-pink-500/10 hover:to-rose-500/10 hover:text-pink-600 dark:hover:text-pink-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('analysis') || 'Analysis'}</Link>
-                                <Link to="/grammar" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-yellow-500/10 hover:to-orange-500/10 hover:text-yellow-600 dark:hover:text-yellow-400 px-3 py-2 rounded-lg text-sm font-medium transition-all">{t('grammar')}</Link>
-                                <Link to="/history" className="text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-purple-500/10 hover:to-pink-500/10 hover:text-purple-600 dark:hover:text-purple-400 px-3 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-1">
+                                <Link to="/generate" className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${isActive('/generate') ? 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20 text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-blue-500/10 hover:to-cyan-500/10 hover:text-blue-600 dark:hover:text-blue-400'}`}>{t('generate')}</Link>
+                                <Link to="/tests" className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${isActive('/tests') ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 text-green-600 dark:text-green-400' : 'text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-green-500/10 hover:to-emerald-500/10 hover:text-green-600 dark:hover:text-green-400'}`}>{t('tests')}</Link>
+                                <Link to="/exercises" className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${isActive('/exercises') ? 'bg-gradient-to-r from-orange-500/20 to-red-500/20 text-orange-600 dark:text-orange-400' : 'text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-orange-500/10 hover:to-red-500/10 hover:text-orange-600 dark:hover:text-orange-400'}`}>{t('exercises')}</Link>
+                                <Link to="/speaking" className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${isActive('/speaking') ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-600 dark:text-cyan-400' : 'text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-cyan-500/10 hover:to-blue-500/10 hover:text-cyan-600 dark:hover:text-cyan-400'}`}>{t('speaking')}</Link>
+                                <Link to="/text-analysis" className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${isActive('/text-analysis') ? 'bg-gradient-to-r from-pink-500/20 to-rose-500/20 text-pink-600 dark:text-pink-400' : 'text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-pink-500/10 hover:to-rose-500/10 hover:text-pink-600 dark:hover:text-pink-400'}`}>{t('analysis') || 'Analysis'}</Link>
+                                <Link to="/grammar" className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${isActive('/grammar') ? 'bg-gradient-to-r from-yellow-500/20 to-orange-500/20 text-yellow-600 dark:text-yellow-400' : 'text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-yellow-500/10 hover:to-orange-500/10 hover:text-yellow-600 dark:hover:text-yellow-400'}`}>{t('grammar')}</Link>
+                                <Link to="/history" className={`px-3 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-1 ${isActive('/history') ? 'bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-purple-600 dark:text-purple-400' : 'text-gray-600 dark:text-gray-300 hover:bg-gradient-to-r hover:from-purple-500/10 hover:to-pink-500/10 hover:text-purple-600 dark:hover:text-purple-400'}`}>
                                     <Clock className="h-4 w-4" />
                                     History
                                 </Link>
                                 
                                 {/* Admin Link - Only for admins */}
                                 {user?.role === 'admin' && (
-                                    <Link to="/admin" className="text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 px-3 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-1">
+                                    <Link to="/admin" className={`px-3 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-1 ${isActive('/admin') ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400' : 'text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400'}`}>
                                         <Shield className="h-4 w-4" />
                                         Admin
                                     </Link>

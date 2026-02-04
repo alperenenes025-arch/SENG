@@ -221,14 +221,37 @@ const TextAnalysis = () => {
                             <div className="flex items-center justify-between mb-6">
                                 <h2 className="text-xl font-bold text-gray-900 dark:text-white">{t('analysisResults')}</h2>
                                 <div className="text-right">
-                                    <div className="text-2xl font-bold text-indigo-600">
+                                    <div className={`text-3xl font-bold ${analysis.overallScore >= 80 ? 'text-green-500' : analysis.overallScore >= 50 ? 'text-yellow-500' : 'text-red-500'}`}>
                                         {analysis.overallScore}%
                                     </div>
                                     <div className="text-sm text-gray-500 dark:text-gray-400">
                                         {t('overallScore')}
                                     </div>
+                                    <span className={`text-xs px-2 py-1 rounded-full mt-1 inline-block ${analysis.overallScore >= 80 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : analysis.overallScore >= 50 ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}`}>
+                                        {analysis.overallScore >= 80 ? 'Excellent' : analysis.overallScore >= 50 ? 'Needs Improvement' : 'Poor'}
+                                    </span>
                                 </div>
                             </div>
+                            
+                            {/* Feedback Section */}
+                            {analysis.feedback && (
+                                <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                                    <p className="text-sm font-medium text-blue-800 dark:text-blue-300 mb-1">Feedback:</p>
+                                    <p className="text-sm text-blue-700 dark:text-blue-400">{analysis.feedback}</p>
+                                </div>
+                            )}
+                            
+                            {/* Suggestions Section */}
+                            {analysis.suggestions && analysis.suggestions.length > 0 && (
+                                <div className="mb-6 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+                                    <p className="text-sm font-medium text-green-800 dark:text-green-300 mb-2">Suggestions for Improvement:</p>
+                                    <ul className="list-disc list-inside space-y-1">
+                                        {analysis.suggestions.map((suggestion, idx) => (
+                                            <li key={idx} className="text-sm text-green-700 dark:text-green-400">{suggestion}</li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
 
                             <div className="space-y-6">
                                 {analysis.analysis.map((item, index) => (
@@ -283,25 +306,73 @@ const TextAnalysis = () => {
                     <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
                         <h2 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">{t('analysisHistory')}</h2>
                         {analysisHistory.length > 0 ? (
-                            <div className="space-y-3 max-h-96 overflow-y-auto">
+                            <div className="space-y-4 max-h-[600px] overflow-y-auto">
                                 {analysisHistory.map((item) => (
                                     <div 
                                         key={item._id} 
-                                        className="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+                                        className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors border border-gray-200 dark:border-gray-600"
                                         onClick={() => loadPreviousAnalysis(item)}
                                     >
-                                        <div className="flex items-center justify-between mb-2">
-                                            <FileText className="h-4 w-4 text-gray-500 dark:text-gray-400" />
-                                            <span className="text-sm font-bold text-indigo-600">
+                                        {/* Header with score */}
+                                        <div className="flex items-center justify-between mb-3">
+                                            <div className="flex items-center space-x-2">
+                                                <FileText className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                                                <span className="text-xs text-gray-500 dark:text-gray-400">
+                                                    {new Date(item.createdAt).toLocaleDateString()} {new Date(item.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                                                </span>
+                                            </div>
+                                            <span className={`text-lg font-bold ${item.overallScore >= 80 ? 'text-green-500' : item.overallScore >= 50 ? 'text-yellow-500' : 'text-red-500'}`}>
                                                 {item.overallScore}%
                                             </span>
                                         </div>
-                                        <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
-                                            {item.originalText.substring(0, 60)}...
-                                        </p>
-                                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                            {new Date(item.createdAt).toLocaleDateString()}
-                                        </p>
+                                        
+                                        {/* Original Text */}
+                                        <div className="mb-3">
+                                            <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Original Text:</p>
+                                            <p className="text-sm text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800 p-2 rounded border border-gray-200 dark:border-gray-600">
+                                                "{item.originalText.length > 100 ? item.originalText.substring(0, 100) + '...' : item.originalText}"
+                                            </p>
+                                        </div>
+                                        
+                                        {/* Corrections Summary */}
+                                        {item.analysis && item.analysis.length > 0 && item.analysis.some(a => a.corrections?.length > 0) && (
+                                            <div className="mb-3">
+                                                <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Corrections Found:</p>
+                                                <div className="space-y-1">
+                                                    {item.analysis.slice(0, 2).map((a, idx) => 
+                                                        a.corrections?.slice(0, 2).map((c, cIdx) => (
+                                                            <div key={`${idx}-${cIdx}`} className="text-xs bg-red-50 dark:bg-red-900/20 p-2 rounded">
+                                                                <span className="text-red-600 dark:text-red-400 line-through">{c.original}</span>
+                                                                <span className="mx-1">→</span>
+                                                                <span className="text-green-600 dark:text-green-400 font-medium">{c.corrected}</span>
+                                                            </div>
+                                                        ))
+                                                    )}
+                                                    {item.analysis.reduce((sum, a) => sum + (a.corrections?.length || 0), 0) > 2 && (
+                                                        <p className="text-xs text-gray-500 dark:text-gray-400 italic">
+                                                            +{item.analysis.reduce((sum, a) => sum + (a.corrections?.length || 0), 0) - 2} more corrections...
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+                                        
+                                        {/* Feedback */}
+                                        {item.feedback && (
+                                            <div className="mb-2">
+                                                <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Feedback:</p>
+                                                <p className="text-xs text-gray-600 dark:text-gray-400 italic">
+                                                    {item.feedback.length > 80 ? item.feedback.substring(0, 80) + '...' : item.feedback}
+                                                </p>
+                                            </div>
+                                        )}
+                                        
+                                        {/* Status Badge */}
+                                        <div className="flex justify-end">
+                                            <span className={`text-xs px-2 py-1 rounded-full ${item.overallScore >= 80 ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : item.overallScore >= 50 ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'}`}>
+                                                {item.overallScore >= 80 ? 'Excellent' : item.overallScore >= 50 ? 'Needs Improvement' : 'Poor'}
+                                            </span>
+                                        </div>
                                     </div>
                                 ))}
                             </div>

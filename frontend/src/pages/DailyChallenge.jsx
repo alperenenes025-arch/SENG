@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
     CheckCircle, XCircle, ArrowRight, Loader2, Volume2, Mic, MicOff,
     BookOpen, PenTool, MessageSquare, Headphones, Trophy, Star, Sparkles,
-    ChevronRight, RotateCcw, AlertCircle
+    ChevronRight, ChevronLeft, RotateCcw, AlertCircle, Calendar
 } from 'lucide-react';
 import api from '../utils/api';
 
@@ -13,18 +13,37 @@ const DailyChallenge = () => {
     const { user, refreshUser } = useAuth();
     const { t } = useLanguage();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    
+    // Get day from URL params if provided (for practicing previous days)
+    const urlDay = searchParams.get('day') ? parseInt(searchParams.get('day')) : null;
+    const userMaxDay = user?.gamification?.currentDay || 1;
     
     // Current day from user's database record (per-user progress)
-    const [currentDay, setCurrentDay] = useState(user?.gamification?.currentDay || 1);
+    const [maxDay, setMaxDay] = useState(userMaxDay); // The furthest day the user has unlocked
+    const [currentDay, setCurrentDay] = useState(urlDay && urlDay <= userMaxDay ? urlDay : userMaxDay);
+    const [isPracticeMode, setIsPracticeMode] = useState(urlDay ? urlDay < userMaxDay : false); // True when practicing a previous day
+    const [showDaySelector, setShowDaySelector] = useState(false);
     const [currentStep, setCurrentStep] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
     const [dayCompleted, setDayCompleted] = useState(false);
     const [dailyData, setDailyData] = useState(null);
     const [stepResults, setStepResults] = useState([]);
+
+    // Update maxDay when user object changes (after completing a day)
+    useEffect(() => {
+        if (user?.gamification?.currentDay) {
+            setMaxDay(user.gamification.currentDay);
+        }
+    }, [user?.gamification?.currentDay]);
     
     // Step-specific states
     const [dragDropAnswer, setDragDropAnswer] = useState([]);
     const [testAnswer, setTestAnswer] = useState(null);
+    const [clickfillAnswers, setClickfillAnswers] = useState([]);
+    const [clickfillSelectedBlank, setClickfillSelectedBlank] = useState(null);
+    const [clickfillAvailableWords, setClickfillAvailableWords] = useState([]);
+    const [clickfillChecked, setClickfillChecked] = useState(false);
     const [writingText, setWritingText] = useState('');
     const [writingFeedback, setWritingFeedback] = useState(null);
     const [speakingResult, setSpeakingResult] = useState(null);
@@ -33,6 +52,24 @@ const DailyChallenge = () => {
     const [spokenText, setSpokenText] = useState('');
     
     const currentWordRef = useRef(null);
+    const daySelectorRef = useRef(null);
+
+    // Close day selector when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (daySelectorRef.current && !daySelectorRef.current.contains(event.target)) {
+                setShowDaySelector(false);
+            }
+        };
+        
+        if (showDaySelector) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+        
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [showDaySelector]);
 
     // Calculate proficiency level based on day
     const getDayLevel = (day) => {
@@ -47,6 +84,7 @@ const DailyChallenge = () => {
     const steps = [
         { id: 'vocabulary', name: 'Vocabulary', icon: BookOpen, color: 'from-blue-500 to-indigo-600' },
         { id: 'grammar', name: 'Grammar Quiz', icon: PenTool, color: 'from-green-500 to-emerald-600' },
+        { id: 'clickfill', name: 'Click Fill', icon: CheckCircle, color: 'from-yellow-500 to-orange-600' },
         { id: 'writing', name: 'Writing', icon: MessageSquare, color: 'from-purple-500 to-pink-600' },
         { id: 'reading', name: 'Reading', icon: Headphones, color: 'from-orange-500 to-red-600' },
         { id: 'speaking', name: 'Speaking', icon: Mic, color: 'from-cyan-500 to-blue-600' }
@@ -99,45 +137,11 @@ const DailyChallenge = () => {
             }
         } catch (err) {
             console.error('Error loading daily challenge:', err);
-            // Generate fallback data
-            setDailyData(generateFallbackData(currentDay));
+            // Show error state - no fallback data
+            setDailyData(null);
         } finally {
             setIsLoading(false);
         }
-    };
-
-    const generateFallbackData = (day) => {
-        const level = getDayLevel(day);
-        return {
-            level,
-            vocabulary: {
-                sentence: "The cat ___ on the mat.",
-                words: ["sits", "runs", "jumps", "sleeps"],
-                correctIndex: 0,
-                hint: "Choose the word that fits best"
-            },
-            grammar: {
-                question: "She ___ to school every day.",
-                options: ["go", "goes", "going", "went"],
-                correctAnswer: 1
-            },
-            writing: {
-                prompt: "Describe your favorite food in one sentence.",
-                topic: "food"
-            },
-            reading: {
-                title: "A Day in the Park",
-                text: "The sun was shining brightly. Children were playing on the swings. Birds were singing in the trees. It was a perfect day to be outside.",
-                question: "What were the children doing?",
-                options: ["Swimming", "Playing on swings", "Reading books", "Sleeping"],
-                correctAnswer: 1
-            },
-            speaking: {
-                word: "hello",
-                phonetic: "/həˈloʊ/",
-                meaning: "a greeting"
-            }
-        };
     };
 
     // Handle vocabulary drag-drop
@@ -161,6 +165,64 @@ const DailyChallenge = () => {
             setStepResults(prev => [...prev, { step: 'grammar', correct: isCorrect }]);
         }
     };
+
+    // Handle click-fill - select a blank
+    const handleClickfillBlankSelect = (blankIndex) => {
+        if (clickfillChecked) return;
+        setClickfillSelectedBlank(blankIndex);
+    };
+
+    // Handle click-fill - select a word to fill the blank
+    const handleClickfillWordSelect = (word) => {
+        if (clickfillSelectedBlank === null || clickfillChecked) return;
+        
+        const newAnswers = [...clickfillAnswers];
+        // If this blank already had a word, put it back
+        if (newAnswers[clickfillSelectedBlank]) {
+            setClickfillAvailableWords(prev => [...prev, newAnswers[clickfillSelectedBlank]]);
+        }
+        newAnswers[clickfillSelectedBlank] = word;
+        setClickfillAnswers(newAnswers);
+        setClickfillAvailableWords(prev => prev.filter(w => w !== word));
+        setClickfillSelectedBlank(null);
+    };
+
+    // Remove word from a blank
+    const handleClickfillRemoveWord = (blankIndex) => {
+        if (clickfillChecked) return;
+        const word = clickfillAnswers[blankIndex];
+        if (word) {
+            const newAnswers = [...clickfillAnswers];
+            newAnswers[blankIndex] = '';
+            setClickfillAnswers(newAnswers);
+            setClickfillAvailableWords(prev => [...prev, word]);
+        }
+    };
+
+    // Check click-fill answers
+    const handleClickfillCheck = () => {
+        if (!dailyData?.clickfill?.blanks) return;
+        
+        const allCorrect = dailyData.clickfill.blanks.every((blank, index) => 
+            clickfillAnswers[index]?.toLowerCase().trim() === blank.correctAnswer?.toLowerCase().trim()
+        );
+        
+        setClickfillChecked(true);
+        const alreadyAnswered = stepResults.find(r => r.step === 'clickfill');
+        if (!alreadyAnswered) {
+            setStepResults(prev => [...prev, { step: 'clickfill', correct: allCorrect }]);
+        }
+    };
+
+    // Initialize clickfill when data loads
+    useEffect(() => {
+        if (dailyData?.clickfill?.blanks && dailyData?.clickfill?.words) {
+            setClickfillAnswers(new Array(dailyData.clickfill.blanks.length).fill(''));
+            setClickfillAvailableWords([...dailyData.clickfill.words]);
+            setClickfillChecked(false);
+            setClickfillSelectedBlank(null);
+        }
+    }, [dailyData?.clickfill]);
 
     // Handle writing submission
     const handleWritingSubmit = async () => {
@@ -272,7 +334,7 @@ const DailyChallenge = () => {
 
     // Check if current step has been answered
     const isCurrentStepAnswered = () => {
-        const stepNames = ['vocabulary', 'grammar', 'writing', 'reading', 'speaking'];
+        const stepNames = ['vocabulary', 'grammar', 'clickfill', 'writing', 'reading', 'speaking'];
         const currentStepName = stepNames[currentStep];
         
         switch (currentStepName) {
@@ -280,6 +342,8 @@ const DailyChallenge = () => {
                 return dragDropAnswer.length > 0;
             case 'grammar':
                 return testAnswer !== null;
+            case 'clickfill':
+                return clickfillChecked;
             case 'writing':
                 return writingFeedback !== null;
             case 'reading':
@@ -296,11 +360,37 @@ const DailyChallenge = () => {
         // Just update local state to continue to next day
         const newDay = currentDay + 1;
         setCurrentDay(newDay);
+        setIsPracticeMode(false); // No longer practice mode since we're advancing
         setCurrentStep(0);
         setDayCompleted(false);
         setStepResults([]);
         setDragDropAnswer([]);
         setTestAnswer(null);
+        setClickfillAnswers([]);
+        setClickfillSelectedBlank(null);
+        setClickfillAvailableWords([]);
+        setClickfillChecked(false);
+        setWritingText('');
+        setWritingFeedback(null);
+        setReadingAnswer(null);
+        setSpeakingResult(null);
+        setSpokenText('');
+    };
+
+    // Select a specific day to practice
+    const selectDay = (day) => {
+        setCurrentDay(day);
+        setIsPracticeMode(day < maxDay); // Practice mode if not the current unlocked day
+        setShowDaySelector(false);
+        setCurrentStep(0);
+        setDayCompleted(false);
+        setStepResults([]);
+        setDragDropAnswer([]);
+        setTestAnswer(null);
+        setClickfillAnswers([]);
+        setClickfillSelectedBlank(null);
+        setClickfillAvailableWords([]);
+        setClickfillChecked(false);
         setWritingText('');
         setWritingFeedback(null);
         setReadingAnswer(null);
@@ -313,9 +403,9 @@ const DailyChallenge = () => {
         return Math.round((correct / steps.length) * 100);
     };
 
-    // Save daily challenge results when day is completed
+    // Save daily challenge results when day is completed (not in practice mode)
     useEffect(() => {
-        if (dayCompleted && dailyData && stepResults.length === steps.length) {
+        if (dayCompleted && dailyData && stepResults.length === steps.length && !isPracticeMode) {
             // Save to database - currentDay is updated in backend for this user
             saveDailyChallengeResults();
         }
@@ -325,6 +415,7 @@ const DailyChallenge = () => {
         try {
             const vocabResult = stepResults.find(r => r.step === 'vocabulary');
             const grammarResult = stepResults.find(r => r.step === 'grammar');
+            const clickfillResult = stepResults.find(r => r.step === 'clickfill');
             const writingResult = stepResults.find(r => r.step === 'writing');
             const readingResult = stepResults.find(r => r.step === 'reading');
             const speakingResultData = stepResults.find(r => r.step === 'speaking');
@@ -337,18 +428,34 @@ const DailyChallenge = () => {
                 overallScore: calculateScore(),
                 vocabulary: {
                     word: dailyData.vocabulary?.word,
-                    question: dailyData.vocabulary?.word ? `Select the correct meaning for: ${dailyData.vocabulary.word}` : '',
-                    userAnswer: dailyData.vocabulary?.options?.[dragDropAnswer[0]] || '',
-                    correctAnswer: dailyData.vocabulary?.options?.[dailyData.vocabulary?.correctIndex] || '',
+                    question: dailyData.vocabulary?.sentence || (dailyData.vocabulary?.word ? `Select the correct meaning for: ${dailyData.vocabulary.word}` : ''),
+                    sentence: dailyData.vocabulary?.sentence || '',
+                    userAnswer: dailyData.vocabulary?.options?.[dragDropAnswer[0]] || dailyData.vocabulary?.words?.[dragDropAnswer[0]] || '',
+                    correctAnswer: dailyData.vocabulary?.correctWord || dailyData.vocabulary?.options?.[dailyData.vocabulary?.correctIndex] || '',
                     isCorrect: vocabResult?.correct || false,
+                    explanation: dailyData.vocabulary?.explanation || '',
+                    hint: dailyData.vocabulary?.hint || '',
                     feedback: vocabResult?.correct ? 'Great job!' : 'Keep practicing vocabulary!'
                 },
                 grammar: {
                     question: dailyData.grammar?.question || '',
                     userAnswer: dailyData.grammar?.options?.[testAnswer] || '',
-                    correctAnswer: dailyData.grammar?.options?.[dailyData.grammar?.correctAnswer] || '',
+                    correctAnswer: dailyData.grammar?.correctWord || dailyData.grammar?.options?.[dailyData.grammar?.correctAnswer] || '',
                     isCorrect: grammarResult?.correct || false,
+                    explanation: dailyData.grammar?.explanation || '',
+                    grammarRule: dailyData.grammar?.grammarRule || '',
                     feedback: grammarResult?.correct ? 'Excellent grammar!' : 'Review this grammar rule.'
+                },
+                clickfill: {
+                    question: dailyData.clickfill?.text || dailyData.clickfill?.sentence || '',
+                    sentence: dailyData.clickfill?.text || dailyData.clickfill?.sentence || '',
+                    userAnswer: clickfillAnswers.join(', ') || '',
+                    userAnswers: clickfillAnswers || [],
+                    correctAnswer: dailyData.clickfill?.blanks?.map(b => b.correctAnswer).join(', ') || '',
+                    correctAnswers: dailyData.clickfill?.blanks?.map(b => b.correctAnswer) || [],
+                    isCorrect: clickfillResult?.correct || false,
+                    explanation: dailyData.clickfill?.explanation || '',
+                    feedback: clickfillResult?.correct ? 'Well done!' : 'Practice more fill-in exercises.'
                 },
                 writing: {
                     prompt: dailyData.writing?.prompt || '',
@@ -361,11 +468,14 @@ const DailyChallenge = () => {
                     positives: writingFeedback?.positives || []
                 },
                 reading: {
+                    title: dailyData.reading?.title || '',
                     passage: dailyData.reading?.text || '',
+                    text: dailyData.reading?.text || '',
                     question: dailyData.reading?.question || '',
                     userAnswer: dailyData.reading?.options?.[readingAnswer] || '',
-                    correctAnswer: dailyData.reading?.options?.[dailyData.reading?.correctAnswer] || '',
+                    correctAnswer: dailyData.reading?.correctWord || dailyData.reading?.options?.[dailyData.reading?.correctAnswer] || '',
                     isCorrect: readingResult?.correct || false,
+                    explanation: dailyData.reading?.explanation || '',
                     feedback: readingResult?.correct ? 'Good comprehension!' : 'Re-read the passage carefully.'
                 },
                 speaking: {
@@ -376,7 +486,7 @@ const DailyChallenge = () => {
                     accuracy: speakingResult?.accuracy || 0,
                     isCorrect: speakingResultData?.correct || false,
                     feedback: speakingResult?.feedback || '',
-                    tips: speakingResult?.tips || []
+                    tips: speakingResult?.tips || dailyData.speaking?.pronunciationTips || []
                 }
             };
 
@@ -400,6 +510,27 @@ const DailyChallenge = () => {
         );
     }
 
+    // Error state - no data loaded
+    if (!dailyData) {
+        return (
+            <div className="min-h-[60vh] flex items-center justify-center">
+                <div className="text-center card max-w-md mx-auto">
+                    <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+                    <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Failed to Load Challenge</h2>
+                    <p className="text-gray-600 dark:text-gray-400 mb-6">
+                        There was an error loading today's challenge. Please check your connection and try again.
+                    </p>
+                    <button
+                        onClick={() => window.location.reload()}
+                        className="btn-primary"
+                    >
+                        Try Again
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
     // Day completed screen
     if (dayCompleted) {
         const score = calculateScore();
@@ -409,11 +540,20 @@ const DailyChallenge = () => {
             <div className="max-w-2xl mx-auto text-center py-12">
                 <div className={`card bg-gradient-to-br ${canContinue ? 'from-yellow-500/10 to-orange-500/10 border-yellow-200 dark:border-yellow-800/50' : 'from-red-500/10 to-orange-500/10 border-red-200 dark:border-red-800/50'}`}>
                     <div className="mb-6">
+                        {isPracticeMode && (
+                            <span className="inline-block px-3 py-1 text-sm font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded-full mb-4">
+                                Practice Mode
+                            </span>
+                        )}
                         <div className={`w-24 h-24 mx-auto bg-gradient-to-br ${canContinue ? 'from-yellow-400 to-orange-500' : 'from-red-400 to-orange-500'} rounded-full flex items-center justify-center mb-4`}>
                             {canContinue ? <Trophy className="h-12 w-12 text-white" /> : <AlertCircle className="h-12 w-12 text-white" />}
                         </div>
                         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                            {canContinue ? `Day ${currentDay} Complete! 🎉` : `Day ${currentDay} - Keep Practicing!`}
+                            {isPracticeMode 
+                                ? `Day ${currentDay} Practice Complete!` 
+                                : canContinue 
+                                    ? `Day ${currentDay} Complete! 🎉` 
+                                    : `Day ${currentDay} - Keep Practicing!`}
                         </h1>
                         <p className="text-gray-600 dark:text-gray-400">
                             Level: <span className="font-bold text-indigo-600">{getDayLevel(currentDay)}</span>
@@ -428,8 +568,8 @@ const DailyChallenge = () => {
                             {stepResults.filter(r => r.correct).length} of {steps.length} exercises correct
                         </p>
                         
-                        {/* Warning message if score is below 50% */}
-                        {!canContinue && (
+                        {/* Warning message if score is below 50% - only show if not in practice mode */}
+                        {!canContinue && !isPracticeMode && (
                             <div className="mt-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
                                 <p className="text-red-600 dark:text-red-400 font-medium">
                                     ⚠️ You need at least 50% to continue to the next day.
@@ -483,7 +623,15 @@ const DailyChallenge = () => {
                         >
                             <RotateCcw className="h-4 w-4" /> {canContinue ? `Retry Day ${currentDay}` : `Retry Day ${currentDay} (Required)`}
                         </button>
-                        {canContinue && (
+                        {/* Show "Back to Current Day" in practice mode, or "Continue to Next Day" if not practice mode and passed */}
+                        {isPracticeMode ? (
+                            <button 
+                                onClick={() => selectDay(maxDay)} 
+                                className="btn-primary inline-flex items-center gap-2"
+                            >
+                                Back to Day {maxDay} <ArrowRight className="h-4 w-4" />
+                            </button>
+                        ) : canContinue && (
                             <button onClick={nextDay} className="btn-primary inline-flex items-center gap-2">
                                 Continue to Day {currentDay + 1} <ArrowRight className="h-4 w-4" />
                             </button>
@@ -502,16 +650,72 @@ const DailyChallenge = () => {
             <div className="mb-6">
                 <div className="flex items-center justify-between mb-4">
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                            Day {currentDay} Challenge
-                        </h1>
+                        <div className="flex items-center gap-2">
+                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+                                Day {currentDay} Challenge
+                            </h1>
+                            {isPracticeMode && (
+                                <span className="px-2 py-1 text-xs font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 rounded-full">
+                                    Practice Mode
+                                </span>
+                            )}
+                        </div>
                         <p className="text-gray-600 dark:text-gray-400">
                             Level: <span className="font-semibold text-indigo-600">{getDayLevel(currentDay)}</span>
                         </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <Star className="h-5 w-5 text-yellow-500" />
-                        <span className="font-bold text-gray-900 dark:text-white">{stepResults.filter(r => r.correct).length}/{steps.length}</span>
+                    <div className="flex items-center gap-3">
+                        {/* Day Selector Button */}
+                        <div className="relative" ref={daySelectorRef}>
+                            <button
+                                onClick={() => setShowDaySelector(!showDaySelector)}
+                                className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                            >
+                                <Calendar className="h-4 w-4" />
+                                Select Day
+                            </button>
+                            
+                            {/* Day Selector Dropdown */}
+                            {showDaySelector && (
+                                <div className="absolute right-0 top-full mt-2 w-64 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 p-3 z-50">
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 font-medium">
+                                        {maxDay > 1 ? 'Practice previous days or continue your journey' : 'Complete Day 1 to unlock more days'}
+                                    </p>
+                                    <div className="grid grid-cols-5 gap-2 max-h-48 overflow-y-auto">
+                                        {Array.from({ length: maxDay }, (_, i) => i + 1).map((day) => (
+                                            <button
+                                                key={day}
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    selectDay(day);
+                                                }}
+                                                className={`w-10 h-10 rounded-lg text-sm font-medium transition-all ${
+                                                    day === currentDay
+                                                        ? 'bg-indigo-500 text-white'
+                                                        : day === maxDay
+                                                            ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 border-2 border-green-500'
+                                                            : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/30'
+                                                }`}
+                                            >
+                                                {day}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <div className="mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                                        <p className="text-xs text-gray-400">
+                                            <span className="inline-block w-3 h-3 bg-green-500 rounded mr-1"></span> Current day
+                                            {maxDay > 1 && <span className="ml-2"><span className="inline-block w-3 h-3 bg-gray-300 dark:bg-gray-600 rounded mr-1"></span> Previous days (practice)</span>}
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                            <Star className="h-5 w-5 text-yellow-500" />
+                            <span className="font-bold text-gray-900 dark:text-white">{stepResults.filter(r => r.correct).length}/{steps.length}</span>
+                        </div>
                     </div>
                 </div>
 
@@ -650,8 +854,102 @@ const DailyChallenge = () => {
                     </div>
                 )}
 
-                {/* Step 3: Writing */}
-                {currentStep === 2 && dailyData?.writing && (
+                {/* Step 3: Click Fill */}
+                {currentStep === 2 && dailyData?.clickfill && (
+                    <div>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                            Click on a blank to select it, then click a word to fill it in.
+                        </p>
+                        
+                        {/* Sentence with blanks */}
+                        <div className="bg-gray-100 dark:bg-gray-700 p-6 rounded-xl mb-6">
+                            <p className="text-lg text-gray-800 dark:text-gray-200 leading-relaxed">
+                                {dailyData.clickfill.text?.split('[BLANK]').map((part, index, arr) => (
+                                    <React.Fragment key={index}>
+                                        {part}
+                                        {index < arr.length - 1 && (
+                                            <button
+                                                onClick={() => clickfillAnswers[index] ? handleClickfillRemoveWord(index) : handleClickfillBlankSelect(index)}
+                                                disabled={clickfillChecked}
+                                                className={`inline-block mx-1 px-3 py-1 min-w-[80px] rounded-lg border-2 transition-all ${
+                                                    clickfillChecked
+                                                        ? clickfillAnswers[index]?.toLowerCase().trim() === dailyData.clickfill.blanks[index]?.correctAnswer?.toLowerCase().trim()
+                                                            ? 'border-green-500 bg-green-100 dark:bg-green-900/30 text-green-700'
+                                                            : 'border-red-500 bg-red-100 dark:bg-red-900/30 text-red-700'
+                                                        : clickfillSelectedBlank === index
+                                                            ? 'border-yellow-500 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700'
+                                                            : clickfillAnswers[index]
+                                                                ? 'border-indigo-500 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700'
+                                                                : 'border-gray-300 dark:border-gray-500 bg-white dark:bg-gray-600 text-gray-400'
+                                                }`}
+                                            >
+                                                {clickfillAnswers[index] || 'Click to Fill'}
+                                            </button>
+                                        )}
+                                    </React.Fragment>
+                                ))}
+                            </p>
+                        </div>
+
+                        {/* Available Words */}
+                        <div className="mb-6">
+                            <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Available Words:</p>
+                            <div className="flex flex-wrap gap-2">
+                                {clickfillAvailableWords.map((word, index) => (
+                                    <button
+                                        key={index}
+                                        onClick={() => handleClickfillWordSelect(word)}
+                                        disabled={clickfillSelectedBlank === null || clickfillChecked}
+                                        className={`px-4 py-2 rounded-lg font-medium transition-all ${
+                                            clickfillSelectedBlank === null || clickfillChecked
+                                                ? 'bg-gray-200 dark:bg-gray-700 text-gray-500 cursor-not-allowed'
+                                                : 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200 dark:hover:bg-indigo-900/60 cursor-pointer'
+                                        }`}
+                                    >
+                                        {word}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Check/Filled status */}
+                        <div className="text-center text-sm text-gray-500 dark:text-gray-400 mb-4">
+                            {clickfillAnswers.filter(a => a).length} / {dailyData.clickfill.blanks?.length || 0} blanks filled
+                        </div>
+
+                        {/* Check Answers Button */}
+                        {!clickfillChecked && (
+                            <button
+                                onClick={handleClickfillCheck}
+                                disabled={clickfillAnswers.some(a => !a)}
+                                className="w-full py-3 bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 disabled:from-gray-400 disabled:to-gray-400 text-white font-semibold rounded-xl transition-all disabled:cursor-not-allowed"
+                            >
+                                Check Answers
+                            </button>
+                        )}
+
+                        {/* Show explanation after checking */}
+                        {clickfillChecked && dailyData.clickfill.explanation && (
+                            <div className={`mt-4 p-4 rounded-xl ${
+                                stepResults.find(r => r.step === 'clickfill')?.correct
+                                    ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'
+                                    : 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800'
+                            }`}>
+                                <p className="text-sm font-semibold mb-1 flex items-center gap-2">
+                                    {stepResults.find(r => r.step === 'clickfill')?.correct 
+                                        ? <><CheckCircle className="h-4 w-4 text-green-500" /> All Correct!</>
+                                        : <><AlertCircle className="h-4 w-4 text-amber-500" /> Correct answers: {dailyData.clickfill.blanks?.map(b => b.correctAnswer).join(', ')}</>}
+                                </p>
+                                <p className="text-sm text-gray-600 dark:text-gray-400">
+                                    ✍️ {dailyData.clickfill.explanation}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Step 4: Writing */}
+                {currentStep === 3 && dailyData?.writing && (
                     <div>
                         <p className="text-lg mb-4 text-gray-700 dark:text-gray-300">
                             <Sparkles className="inline h-5 w-5 text-purple-500 mr-2" />
@@ -741,7 +1039,7 @@ const DailyChallenge = () => {
                 )}
 
                 {/* Step 4: Reading */}
-                {currentStep === 3 && dailyData?.reading && (
+                {currentStep === 4 && dailyData?.reading && (
                     <div>
                         <h3 className="font-bold text-lg mb-3 text-gray-900 dark:text-white">
                             {dailyData.reading.title}
@@ -795,7 +1093,7 @@ const DailyChallenge = () => {
                 )}
 
                 {/* Step 5: Speaking */}
-                {currentStep === 4 && dailyData?.speaking && (
+                {currentStep === 5 && dailyData?.speaking && (
                     <div className="text-center">
                         <div className="mb-6">
                             <h3 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">

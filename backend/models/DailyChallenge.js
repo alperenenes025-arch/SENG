@@ -26,7 +26,7 @@ const dailyChallengeSchema = new mongoose.Schema({
     },
     totalExercises: {
         type: Number,
-        default: 5
+        default: 6
     },
     overallScore: {
         type: Number,
@@ -37,14 +37,31 @@ const dailyChallengeSchema = new mongoose.Schema({
         completed: { type: Boolean, default: false },
         correct: { type: Boolean, default: false },
         question: { type: String },
+        sentence: { type: String },
         userAnswer: { type: String },
         correctAnswer: { type: String },
+        explanation: { type: String },
+        hint: { type: String },
         feedback: { type: String }
     },
     grammar: {
         completed: { type: Boolean, default: false },
         correct: { type: Boolean, default: false },
         question: { type: String },
+        userAnswer: { type: String },
+        correctAnswer: { type: String },
+        explanation: { type: String },
+        grammarRule: { type: String },
+        feedback: { type: String }
+    },
+    clickfill: {
+        completed: { type: Boolean, default: false },
+        correct: { type: Boolean, default: false },
+        question: { type: String },
+        sentence: { type: String },
+        userAnswers: [{ type: String }],
+        correctAnswers: [{ type: String }],
+        explanation: { type: String },
         userAnswer: { type: String },
         correctAnswer: { type: String },
         feedback: { type: String }
@@ -66,7 +83,8 @@ const dailyChallengeSchema = new mongoose.Schema({
         text: { type: String },
         question: { type: String },
         userAnswer: { type: String },
-        correctAnswer: { type: String }
+        correctAnswer: { type: String },
+        explanation: { type: String }
     },
     speaking: {
         completed: { type: Boolean, default: false },

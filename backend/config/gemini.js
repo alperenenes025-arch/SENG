@@ -18,8 +18,8 @@ const generateContent = async (prompt, systemPrompt = "") => {
     const completion = await groq.chat.completions.create({
         messages,
         model: MODEL,
-        temperature: 0.7,
-        max_tokens: 4096,
+        temperature: 0.6,
+        max_tokens: 2048,
     });
     
     return completion.choices[0]?.message?.content || "";
@@ -42,8 +42,8 @@ const generateJSON = async (prompt, systemPrompt = "", retries = 2) => {
             const completion = await groq.chat.completions.create({
                 messages,
                 model: MODEL,
-                temperature: 0.7,
-                max_tokens: 4096,
+                temperature: 0.6,
+                max_tokens: 2048,
                 response_format: { type: "json_object" },
             });
             
@@ -61,7 +61,7 @@ const generateJSON = async (prompt, systemPrompt = "", retries = 2) => {
             console.error(`JSON generation attempt ${attempt + 1} failed:`, error.message);
             lastError = error;
             if (attempt < retries) {
-                await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second before retry
+                await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2 seconds before retry to avoid rate limits
             }
         }
     }

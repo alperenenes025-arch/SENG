@@ -141,24 +141,35 @@ const Tests = () => {
 
                     <div className="space-y-6 mb-8">
                         {testResult.questions.map((q, index) => (
-                            <div key={index} className="border dark:border-gray-600 rounded-lg p-4">
+                            <div key={index} className={`border-2 rounded-xl p-4 ${
+                                q.isCorrect 
+                                    ? 'border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-900/10' 
+                                    : 'border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-900/10'
+                            }`}>
                                 <div className="flex items-start space-x-3">
                                     {q.isCorrect ? (
-                                        <CheckCircle className="h-6 w-6 text-green-500 mt-1" />
+                                        <CheckCircle className="h-6 w-6 text-green-500 mt-1 flex-shrink-0" />
                                     ) : (
-                                        <XCircle className="h-6 w-6 text-red-500 mt-1" />
+                                        <XCircle className="h-6 w-6 text-red-500 mt-1 flex-shrink-0" />
                                     )}
                                     <div className="flex-1">
                                         <p className="font-semibold mb-2 text-gray-900 dark:text-white">{q.question}</p>
                                         <p className="text-sm text-gray-600 dark:text-gray-400">
-                                            {t('yourAnswer')}: <span className={q.isCorrect ? 'text-green-600' : 'text-red-600'}>
+                                            {t('yourAnswer')}: <span className={`font-medium ${q.isCorrect ? 'text-green-600' : 'text-red-600'}`}>
                                                 {q.options[q.userAnswer]}
                                             </span>
                                         </p>
                                         {!q.isCorrect && (
-                                            <p className="text-sm text-green-600">
-                                                {t('correctAnswer')}: {q.options[q.correctAnswer]}
+                                            <p className="text-sm text-green-600 mt-1">
+                                                {t('correctAnswer')}: <span className="font-medium">{q.options[q.correctAnswer]}</span>
                                             </p>
+                                        )}
+                                        {q.explanation && (
+                                            <div className="mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-100 dark:border-blue-800">
+                                                <p className="text-sm text-blue-700 dark:text-blue-400">
+                                                    💡 <strong>Explanation:</strong> {q.explanation}
+                                                </p>
+                                            </div>
                                         )}
                                     </div>
                                 </div>

@@ -8,91 +8,36 @@ exports.generateDailyChallenge = async (req, res) => {
     try {
         const { day, level } = req.body;
         
-        // Random elements to ensure variety
-        const vocabTopics = ['animals', 'nature', 'food', 'weather', 'travel', 'sports', 'technology', 'music', 'art', 'science'];
-        const readingTopics = ['space', 'history', 'inventions', 'animals', 'cultures', 'geography', 'famous people', 'mysteries', 'ocean', 'technology'];
-        const randomVocab = vocabTopics[Math.floor(Math.random() * vocabTopics.length)];
-        const randomReading = readingTopics[Math.floor(Math.random() * readingTopics.length)];
+        // Get user's interests for personalized content
+        const user = await User.findById(req.user.id).select('interests');
+        const defaultTopics = ['animals', 'nature', 'food', 'weather', 'travel', 'sports', 'technology', 'music', 'art', 'science'];
+        const userInterests = user?.interests?.length > 0 ? user.interests : defaultTopics;
+        // Use all interests in the prompt
+        const topicsString = userInterests.join(', ');
         const randomSeed = Math.floor(Math.random() * 10000);
 
-        const prompt = `Generate a UNIQUE daily English learning challenge for ${level} level (Day ${day}).
+        const prompt = `Generate daily English challenge for ${level} level (Day ${day}, Seed: ${randomSeed}).
 
-IMPORTANT: 
-- Create NEW and DIFFERENT content every time! Seed: ${randomSeed}
-- Make questions LOGICAL and SENSIBLE - no ridiculous or confusing options
-- All wrong options must be plausible but clearly incorrect
-- Explanations are REQUIRED for every question
+IMPORTANT RULES:
+1. Make questions LOGICAL - wrong options must be plausible but clearly incorrect
+2. Use DIFFERENT topics from this list for each exercise: ${topicsString}
+3. NO duplicate themes - vocabulary, reading, and other exercises must cover DIFFERENT topics
+4. NO similar sentences across exercises
 
-Level Guidelines:
-- A1: Very basic vocabulary, simple present tense, common words
-- A2: Past simple, present continuous, everyday topics
-- B1: Present perfect, conditionals, more abstract topics
-- B2: Advanced grammar, idioms, complex sentences
-- C1/C2: Sophisticated vocabulary, nuanced meanings
+Level: ${level} (A1=basic, A2=past/continuous, B1=perfect/conditionals, B2=advanced, C1=sophisticated)
 
-Generate these 5 exercises:
+Generate 6 exercises in JSON:
+1. VOCABULARY: sentence with blank, 4 word options (same part of speech), correctIndex, correctWord, explanation, hint, topic
+2. GRAMMAR: question with blank, 4 options (common mistakes), correctAnswer index, correctWord, explanation, grammarRule
+3. CLICKFILL: A sentence with 2 blanks marked as [BLANK], provide a "words" array with 4-6 words (including the 2 correct answers + distractors), and a "blanks" array with objects containing position (0 or 1) and correctAnswer
+4. WRITING: prompt, topic, tips array
+5. READING: title, short text (2-3 sentences), question, 4 options (answer must be in text), correctAnswer index, correctWord, explanation, topic
+6. SPEAKING: word, phonetic, meaning, exampleSentence, pronunciationTips array
 
-1. VOCABULARY (topic: ${randomVocab}): A sentence with a missing word. Make sure:
-   - The correct answer fits grammatically AND semantically
-   - Wrong options are the same part of speech but don't make sense
-   - Include a helpful explanation
+Be creative and educational! Every question must have a clear, logical answer!
 
-2. GRAMMAR: A sentence testing grammar rules. Make sure:
-   - The question tests ONE clear grammar rule
-   - Wrong options are common mistakes students make
-   - Explanation clearly states the grammar rule
-
-3. WRITING: A creative prompt for one sentence.
-
-4. READING (topic: ${randomReading}): A short paragraph with a comprehension question. Make sure:
-   - The answer is clearly stated in the text
-   - Wrong options are NOT mentioned or contradicted by the text
-   - Include explanation referencing the text
-
-5. SPEAKING: A word appropriate for ${level} level with phonetic pronunciation.
-
-Return JSON:
-{
-    "vocabulary": {
-        "sentence": "The ___ flew gracefully across the blue sky.",
-        "words": ["eagle", "table", "phone", "chair"],
-        "correctIndex": 0,
-        "correctWord": "eagle",
-        "explanation": "An eagle is a large bird that can fly. Tables, phones, and chairs are objects that cannot fly.",
-        "hint": "Think about what can fly"
-    },
-    "grammar": {
-        "question": "She ___ to work every day.",
-        "options": ["go", "goes", "going", "went"],
-        "correctAnswer": 1,
-        "correctWord": "goes",
-        "explanation": "With third person singular (she/he/it), we add 's' to verbs in present simple. 'She goes' is correct because 'every day' indicates a routine (present simple).",
-        "grammarRule": "Present Simple - Third Person Singular"
-    },
-    "writing": {
-        "prompt": "Describe your favorite place in one or two sentences.",
-        "topic": "personal",
-        "tips": ["Use descriptive adjectives", "Explain why you like it"]
-    },
-    "reading": {
-        "title": "The Amazing Dolphin",
-        "text": "Dolphins are intelligent mammals that live in the ocean. They breathe air and must come to the surface regularly. Dolphins communicate with each other using clicks and whistles.",
-        "question": "How do dolphins communicate?",
-        "options": ["By singing songs", "Using clicks and whistles", "By changing colors", "Through telepathy"],
-        "correctAnswer": 1,
-        "correctWord": "Using clicks and whistles",
-        "explanation": "The text clearly states: 'Dolphins communicate with each other using clicks and whistles.' The other options are not mentioned in the passage."
-    },
-    "speaking": {
-        "word": "beautiful",
-        "phonetic": "/ˈbjuːtɪfl/",
-        "meaning": "pleasing to look at; attractive",
-        "exampleSentence": "The sunset was beautiful.",
-        "pronunciationTips": ["Stress is on the first syllable: BEAU-ti-ful", "The 'eau' sounds like 'yoo'"]
-    }
-}
-
-Be creative and educational! Every question must have a clear, logical answer!`;
+JSON format:
+{"vocabulary":{"sentence":"The ___ flew across the sky.","words":["eagle","table","phone","chair"],"correctIndex":0,"correctWord":"eagle","explanation":"Eagles fly.","hint":"What can fly?"},"grammar":{"question":"She ___ to work daily.","options":["go","goes","going","went"],"correctAnswer":1,"correctWord":"goes","explanation":"Third person singular uses -s.","grammarRule":"Present Simple"},"clickfill":{"text":"The cat [BLANK] a [BLANK] animal.","words":["is","are","domestic","wild","pet","animal"],"blanks":[{"position":0,"correctAnswer":"is"},{"position":1,"correctAnswer":"domestic"}],"explanation":"Cats are domestic animals kept as pets."},"writing":{"prompt":"Describe your favorite place.","topic":"personal","tips":["Use adjectives"]},"reading":{"title":"Dolphins","text":"Dolphins communicate using clicks and whistles.","question":"How do dolphins communicate?","options":["Singing","Clicks and whistles","Colors","Telepathy"],"correctAnswer":1,"correctWord":"Clicks and whistles","explanation":"Text states this directly."},"speaking":{"word":"beautiful","phonetic":"/ˈbjuːtɪfl/","meaning":"attractive","exampleSentence":"The sunset was beautiful.","pronunciationTips":["Stress first syllable"]}}`;
 
         let result;
         try {
@@ -125,6 +70,14 @@ Be creative and educational! Every question must have a clear, logical answer!`;
             );
             if (idx !== -1) result.reading.correctAnswer = idx;
         }
+        
+        // Verify and fix clickfill correctIndex
+        if (result.clickfill && result.clickfill.correctWord && result.clickfill.words) {
+            const idx = result.clickfill.words.findIndex(w => 
+                w.toLowerCase().trim() === result.clickfill.correctWord.toLowerCase().trim()
+            );
+            if (idx !== -1) result.clickfill.correctIndex = idx;
+        }
 
         result.level = level;
         result.day = day;
@@ -147,6 +100,7 @@ exports.saveDailyChallengeResults = async (req, res) => {
             overallScore,
             vocabulary,
             grammar,
+            clickfill,
             writing,
             reading,
             speaking
@@ -158,14 +112,17 @@ exports.saveDailyChallengeResults = async (req, res) => {
             day,
             level,
             totalCorrect: totalCorrect || 0,
-            totalExercises: totalExercises || 5,
+            totalExercises: totalExercises || 6,
             overallScore: overallScore || 0,
             vocabulary: {
                 completed: true,
                 correct: vocabulary?.isCorrect || false,
                 question: vocabulary?.question || '',
+                sentence: vocabulary?.sentence || vocabulary?.question || '',
                 userAnswer: vocabulary?.userAnswer || '',
                 correctAnswer: vocabulary?.correctAnswer || '',
+                explanation: vocabulary?.explanation || '',
+                hint: vocabulary?.hint || '',
                 feedback: vocabulary?.feedback || ''
             },
             grammar: {
@@ -174,7 +131,21 @@ exports.saveDailyChallengeResults = async (req, res) => {
                 question: grammar?.question || '',
                 userAnswer: grammar?.userAnswer || '',
                 correctAnswer: grammar?.correctAnswer || '',
+                explanation: grammar?.explanation || '',
+                grammarRule: grammar?.grammarRule || '',
                 feedback: grammar?.feedback || ''
+            },
+            clickfill: {
+                completed: true,
+                correct: clickfill?.isCorrect || false,
+                question: clickfill?.question || '',
+                sentence: clickfill?.sentence || clickfill?.question || '',
+                userAnswers: clickfill?.userAnswers || [],
+                correctAnswers: clickfill?.correctAnswers || [],
+                userAnswer: clickfill?.userAnswer || '',
+                correctAnswer: clickfill?.correctAnswer || '',
+                explanation: clickfill?.explanation || '',
+                feedback: clickfill?.feedback || ''
             },
             writing: {
                 completed: true,
@@ -190,10 +161,11 @@ exports.saveDailyChallengeResults = async (req, res) => {
                 completed: true,
                 correct: reading?.isCorrect || false,
                 title: reading?.title || '',
-                text: reading?.passage || '',
+                text: reading?.passage || reading?.text || '',
                 question: reading?.question || '',
                 userAnswer: reading?.userAnswer || '',
-                correctAnswer: reading?.correctAnswer || ''
+                correctAnswer: reading?.correctAnswer || '',
+                explanation: reading?.explanation || ''
             },
             speaking: {
                 completed: true,
@@ -232,8 +204,10 @@ exports.saveDailyChallengeResults = async (req, res) => {
             user.gamification.streak = streak;
             user.gamification.lastActivityDate = new Date();
             
-            // Update currentDay to the next day
-            user.gamification.currentDay = (user.gamification.currentDay || 1) + 1;
+            // Only update currentDay if score is 50% or higher
+            if (overallScore >= 50) {
+                user.gamification.currentDay = (user.gamification.currentDay || 1) + 1;
+            }
 
             // Apply badges if earned
             applyBadges(user, {});

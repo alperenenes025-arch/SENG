@@ -259,16 +259,17 @@ const Dashboard = () => {
                                         {levelDays.map((day) => (
                                             <Link
                                                 key={day.day}
-                                                to={day.current ? '/daily-challenge' : '#'}
+                                                to={day.locked ? '#' : `/daily-challenge?day=${day.day}`}
                                                 className={`flex-shrink-0 w-14 h-14 rounded-xl flex flex-col items-center justify-center transition-all ${
                                                     day.completed 
-                                                        ? `bg-gradient-to-br ${levelColors[level]} text-white` 
+                                                        ? `bg-gradient-to-br ${levelColors[level]} text-white hover:scale-110 cursor-pointer` 
                                                         : day.current 
-                                                            ? 'bg-indigo-100 dark:bg-indigo-900/50 border-2 border-indigo-500 text-indigo-600 dark:text-indigo-400 animate-pulse' 
+                                                            ? 'bg-indigo-100 dark:bg-indigo-900/50 border-2 border-indigo-500 text-indigo-600 dark:text-indigo-400 animate-pulse hover:scale-110' 
                                                             : day.locked 
                                                                 ? 'bg-gray-100 dark:bg-gray-800 text-gray-400 cursor-not-allowed' 
-                                                                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                                                                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:scale-110'
                                                 }`}
+                                                onClick={(e) => day.locked && e.preventDefault()}
                                             >
                                                 {day.completed ? (
                                                     <>

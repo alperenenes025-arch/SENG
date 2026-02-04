@@ -13,6 +13,7 @@ const TextAnalysisSchema = new mongoose.Schema({
     analysis: [{
         sentence: String,
         isCorrect: Boolean,
+        errorType: String,
         corrections: [{
             original: String,
             corrected: String,
@@ -23,6 +24,13 @@ const TextAnalysisSchema = new mongoose.Schema({
         type: Number,
         required: true
     },
+    feedback: {
+        type: String,
+        default: ''
+    },
+    suggestions: [{
+        type: String
+    }],
     createdAt: {
         type: Date,
         default: Date.now

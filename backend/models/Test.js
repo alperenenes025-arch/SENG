@@ -15,8 +15,11 @@ const TestSchema = new mongoose.Schema({
         question: String,
         options: [String],
         correctAnswer: Number,
+        correctWord: String,
         userAnswer: Number,
-        isCorrect: Boolean
+        isCorrect: Boolean,
+        explanation: String,
+        topic: String
     }],
     score: {
         type: Number,
